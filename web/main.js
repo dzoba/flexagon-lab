@@ -483,10 +483,13 @@ function drawGraph() {
   const ex = app.ex;
   if (!ex) { svg.innerHTML = ''; $('graphStats').textContent = ''; return; }
   $('graphStats').textContent = `${ex.nodes.length} states, ${ex.faces.length} faces.${ex.truncated ? ' (Stopped exploring at 400.)' : ''}`;
-  const N = ex.nodes.length;
   if (!app.layout || app.layout.ex !== ex) app.layout = { ex, pos: layoutGraph(ex) };
-  const pos = app.layout.pos;
-  const cur = app.mode === 'flat' ? stateKey(app.state) : null;
+  svg.innerHTML = graphMarkup(ex, app.layout.pos, app.mode === 'flat' ? stateKey(app.state) : null);
+}
+
+/** SVG contents for a state map: pinches as lines, states as dots split into top and bottom colours. */
+function graphMarkup(ex, pos, cur = null) {
+  const N = ex.nodes.length;
   const r = N > 60 ? 3 : N > 20 ? 5 : 9;
   const seen = new Set();
   let s = '';
@@ -512,7 +515,7 @@ function drawGraph() {
     s += `<path d="M0,${-r} A${r},${r} 0 0 0 0,${r} Z" fill="${top}"/><path d="M0,${-r} A${r},${r} 0 0 1 0,${r} Z" fill="${bot}"/>`;
     s += `<circle r="${r + (on ? 3.5 : 0.5)}" fill="none" stroke="${on ? '#25292c' : '#fff'}" stroke-width="${on ? 2 : 1}"/></g>`;
   }
-  svg.innerHTML = s;
+  return s;
 }
 
 /** Small force-directed layout, deterministic. */
@@ -671,6 +674,7 @@ $('search').onclick = async () => {
   const found = [];
   $('labNote').textContent = 'Searching…';
   $('results').innerHTML = '';
+  hidePeek();
   for (let s = seed0; s < seed0 + 60; s++) {
     const res = generateDesign({ shape, leaves, seed: s });
     if (res.error) continue;
@@ -685,7 +689,9 @@ $('search').onclick = async () => {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.textContent = `${f.faces} faces, ${f.states} states (seed ${f.s})`;
-    b.onclick = () => { $('seed').value = f.s; useGenerated(f.res); $('labNote').textContent = `Loaded seed ${f.s}: ${f.faces} faces, ${f.states} states.`; };
+    b.onclick = () => { hidePeek(); $('seed').value = f.s; useGenerated(f.res); $('labNote').textContent = `Loaded seed ${f.s}: ${f.faces} faces, ${f.states} states.`; };
+    for (const ev of ['mouseenter', 'focus']) b.addEventListener(ev, () => showPeek(f, b));
+    for (const ev of ['mouseleave', 'blur']) b.addEventListener(ev, hidePeek);
     li.appendChild(b);
     ol.appendChild(li);
   }
@@ -694,6 +700,20 @@ $('search').onclick = async () => {
     ? `${found.length} of 60 seeds made a working flexagon from ${shapeInfo.label.toLowerCase()} paper. Most faces first; pick one to load it.`
     : 'None of these 60 seeds made a working flexagon. Try another number of leaves per pattern.';
 };
+
+// a state map preview beside a search result, so you can compare results without loading each one
+function showPeek(f, anchor) {
+  f.layout ||= layoutGraph(f.ex);
+  $('peekGraph').innerHTML = graphMarkup(f.ex, f.layout);
+  $('peekStats').textContent = `Seed ${f.s}: ${f.states} states, ${f.faces} faces.${f.ex.truncated ? ' (Stopped exploring at 300.)' : ''}`;
+  const peek = $('peek');
+  peek.hidden = false;
+  const a = anchor.getBoundingClientRect(), panel = $('panel').getBoundingClientRect();
+  const top = Math.max(12, Math.min(window.innerHeight - peek.offsetHeight - 12, a.top + a.height / 2 - peek.offsetHeight / 2));
+  peek.style.left = `${panel.right + 14}px`;
+  peek.style.top = `${top}px`;
+}
+function hidePeek() { $('peek').hidden = true; }
 
 // ---------- print & export ----------
 function svgFor(side) {
