@@ -5,3 +5,4 @@ dist/
 .claude/
 .agents/
 skills-lock.json
+media/

@@ -3,10 +3,24 @@
 Models a flexagon all the way from a flat paper strip, through folding, to flexing,
 with one geometric engine that works for any strip and leaf shape, not only hexaflexagons.
 
+**Live:** https://dzoba.github.io/flexagon-lab/
+
 ```
 npm install
 npm run dev     # viewer at http://localhost:5173 (vite)
 npm test        # invariant tests
+npm run nets    # printable SVG nets for every design into nets/
+```
+
+### Recording a video
+
+`web/record.html` replays a design deterministically at 30 fps (strip, folds, glue, a lap of its
+flex loop) with a title, and posts each 1080×1080 frame to a small local server:
+
+```
+node scripts/frame-server.mjs /tmp/frames        # writes frame_00000.png …, exits when done
+open "http://localhost:5173/record.html?design=hexagram"
+ffmpeg -framerate 30 -i /tmp/frames/frame_%05d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart out.mp4
 ```
 
 ## Printing
