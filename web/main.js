@@ -282,8 +282,17 @@ function stepBack() {
   setStepLabel(k);
 }
 function foldAll() {
+  if (app.mode === 'flat') { // from the finished flexagon: lay the strip out again, then fold it up
+    app.anim = null;
+    app.tour = false;
+    app.mode = 'fold';
+    app.step = 0;
+    app.state = null;
+    applyPose(foldStepPose(0, 0));
+    refreshUI();
+    fitCamera();
+  }
   if (busy()) return;
-  if (app.mode === 'flat') return;
   const go = () => { if (app.mode === 'fold') stepForward(go); };
   go();
 }
@@ -386,6 +395,7 @@ function tourStep() {
   doPinch(c, () => {
     const k = stateKey(app.state);
     app.visits.set(k, (app.visits.get(k) || 0) + 1);
+    refreshUI(); // the caption counts visits, which were just updated
     setTimeout(tourStep, 350 / app.speed);
   });
 }
@@ -399,7 +409,11 @@ function refreshUI() {
   const inFlat = app.mode === 'flat';
   $('stepBack').disabled = !inFlat && app.step === 0;
   $('stepFwd').disabled = inFlat || (app.step >= d.steps.length && !app.folded.state);
-  $('foldAll').disabled = inFlat;
+  $('foldAll').disabled = !inFlat && app.step >= d.steps.length;
+  $('foldAll').textContent = inFlat ? 'Watch it fold' : 'Fold the strip';
+  // fill in the number of the step you are on
+  const cur = inFlat ? 3 : 2;
+  for (const n of [1, 2, 3, 4]) $(`step${n}`).classList.toggle('current', n === cur);
   $('turnOver').disabled = !inFlat;
   $('rotate').disabled = !inFlat;
   $('tour').disabled = !app.folded.state;
@@ -557,7 +571,7 @@ function fitCamera(snap = false) {
   const radius = box.getSize(new THREE.Vector3()).length() / 2;
   const vfov = (camera.fov * Math.PI) / 180;
   const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
-  const dist = Math.max(2.6, (radius / Math.sin(Math.min(vfov, hfov) / 2)) * 0.95);
+  const dist = Math.max(2.6, (radius / Math.sin(Math.min(vfov, hfov) / 2)) * (camera.aspect < 1 ? 1.1 : 0.95));
   const dir = new THREE.Vector3(0, -1.0, 1.35).normalize();
   camGoal = { target: c, pos: c.clone().add(dir.multiplyScalar(dist)) };
   if (snap || reduceMotion) { controls.target.copy(camGoal.target); camera.position.copy(camGoal.pos); camGoal = null; }
@@ -784,8 +798,11 @@ const params = new URLSearchParams(location.search);
 const startPreset = PRESETS[params.get('design')] ? params.get('design') : 'hexahexaflexagon';
 app.designKey = startPreset;
 loadDesign(PRESETS[startPreset](), designEntries.get(startPreset)?.folded);
-if (params.has('skip') || params.has('tour')) skipToFlexagon();
-if (params.has('tour')) { app.tour = true; app.visits = new Map([[stateKey(app.state), 1]]); refreshUI(); setTimeout(tourStep, 400); }
+// Arrive already flexing: the tour is the best introduction. ?fold starts on the flat strip instead,
+// ?skip on the still flexagon; reduced motion starts still too.
+const autoTour = params.has('tour') || (!params.has('fold') && !params.has('skip') && !reduceMotion);
+if (!params.has('fold')) skipToFlexagon();
+if (autoTour && app.state) { app.tour = true; app.visits = new Map([[stateKey(app.state), 1]]); refreshUI(); setTimeout(tourStep, 300); }
 requestAnimationFrame(frame);
 window.__app = app; // for debugging from the console
 window.__svgFor = svgFor;

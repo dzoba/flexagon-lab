@@ -43,6 +43,13 @@ h2 {
   font-family: var(--serif); font-weight: 600; font-size: var(--t-l);
   margin: 0 0 10px; line-height: 1.2;
 }
+/* the four steps: a numbered circle per step; the step you are on is filled in */
+h2 .num {
+  display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px; vertical-align: 1px;
+  border-radius: 50%; border: 1.5px solid var(--graphite);
+  font-family: var(--serif); font-size: 15px; font-weight: 700; line-height: 1;
+}
+.step.current h2 .num { background: var(--mat); border-color: var(--mat); color: var(--paper); }
 .note { font-size: var(--t-s); line-height: 1.5; color: var(--pencil); margin: 8px 0 0; max-width: 46ch; }
 .note.lead { margin: 0 0 10px; }
 
@@ -98,14 +105,28 @@ button.on { background: var(--mat); border-color: var(--mat); color: white; }
 .mapHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .mapHead h2 { margin: 0; font-size: var(--t-m); }
 .mapHead button { background: none; border: none; padding: 2px 4px; color: var(--pencil); text-decoration: underline; text-decoration-color: #c9cdc6; text-underline-offset: 3px; }
-#mapBody .note { font-size: var(--t-xs); margin-top: 6px; }
+#mapBody /* the four steps: a numbered circle per step; the step you are on is filled in */
+h2 .num {
+  display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px; vertical-align: 1px;
+  border-radius: 50%; border: 1.5px solid var(--graphite);
+  font-family: var(--serif); font-size: 15px; font-weight: 700; line-height: 1;
+}
+.step.current h2 .num { background: var(--mat); border-color: var(--mat); color: var(--paper); }
+.note { font-size: var(--t-xs); margin-top: 6px; }
 #mapCard.collapsed #mapBody { display: none; }
 #graph { width: 100%; height: 220px; display: block; margin-top: 6px; }
 /* preview of a search result's state map, beside the hovered result */
 #peek { position: fixed; right: auto; width: 230px; z-index: 5; pointer-events: none; padding: 10px 12px; }
 #peek[hidden] { display: none; }
 #peekGraph { width: 100%; height: 190px; display: block; }
-#peek .note { font-size: var(--t-xs); margin: 4px 0 0; }
+#peek /* the four steps: a numbered circle per step; the step you are on is filled in */
+h2 .num {
+  display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px; vertical-align: 1px;
+  border-radius: 50%; border: 1.5px solid var(--graphite);
+  font-family: var(--serif); font-size: 15px; font-weight: 700; line-height: 1;
+}
+.step.current h2 .num { background: var(--mat); border-color: var(--mat); color: var(--paper); }
+.note { font-size: var(--t-xs); margin: 4px 0 0; }
 
 /* the tour: the app's best trick, so it sits on the mat as the main action */
 .tourBtn {
@@ -147,14 +168,22 @@ button.on { background: var(--mat); border-color: var(--mat); color: white; }
 
 /* ---------- small screens: mat on top, paper below ---------- */
 @media (max-width: 820px) {
+  /* the mat stays pinned at the top while the steps scroll underneath, so you can watch what each button does */
   body { flex-direction: column-reverse; height: auto; }
-  #view { height: 62vh; flex: none; }
-  #panel { width: 100%; height: auto; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.18); }
-  #caption { font-size: 18px; left: 16px; top: 14px; right: 16px; }
-  .sheet { top: auto; bottom: 84px; right: 12px; width: 220px; }
-  #graph { height: 160px; }
+  #view { height: 52vh; height: 52svh; flex: none; position: sticky; top: 0; z-index: 3; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+  #panel { width: 100%; height: auto; overflow: visible; padding: 22px 18px 48px; box-shadow: none; }
+  .masthead h1 { font-size: 26px; }
+  #caption { font-size: 17px; left: 14px; top: 12px; right: 14px; }
+  .sheet { top: auto; bottom: 12px; right: 12px; width: 210px; padding: 8px 12px; }
+  .mapHead h2 { font-size: var(--t-s); }
+  #graph { height: 150px; }
+  #mapCard.collapsed { width: auto; }
+  #mapCard.collapsed .mapHead { gap: 14px; }
+  #mapCard:not(.collapsed) { bottom: 66px; } /* open: sit above the tour button */
+  .tourBtn { left: 12px; bottom: 12px; transform: none; font-size: 16px; padding: 11px 16px 11px 14px; gap: 10px; }
+  .row select { width: 170px; }
+  button { padding: 9px 13px; } /* bigger touch targets */
   #peek { display: none !important; }
-  .tourBtn { bottom: 16px; font-size: 17px; }
   #hud { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
