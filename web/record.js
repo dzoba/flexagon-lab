@@ -16,6 +16,7 @@ const params = new URLSearchParams(location.search);
 const KEY = params.get('design') || 'hexagram';
 const SERVER = params.get('server') || 'http://localhost:5299';
 const PREVIEW = params.has('preview');
+const TOUR_ONLY = params.get('only') === 'tour'; // skip the strip, folds and glue
 const FPS = 30, SIZE = 1080, GAP = 0.012;
 const PALETTE = ['#e4572e', '#2b3a67', '#f2a922', '#7fb2d6', '#f28482', '#8e5572', '#f4e285', '#b8a1d9', '#b5562b', '#3d5a99', '#f6c6c1', '#c99a2e', '#5c6b7a', '#f7a072', '#a05c7b', '#d6e5ee'];
 const UNSEEN = '#eceee9', TAB = '#c9cdc6';
@@ -98,13 +99,13 @@ const TABSET = new Set([tab]);
 // ---------- the script: a list of shots, each { dur, pose(t), caption } ----------
 const shots = [];
 const capFold = (k) => `Folding the strip, ${k} of ${design.steps.length}`;
-shots.push({ dur: 1.4, pose: () => applyPose(foldStepPose(0, 0)), caption: `A strip of ${leafCount} paper triangles`, cam: 'net' });
-design.steps.forEach((_, k) => shots.push({ dur: 0.32, pose: (t) => applyPose(foldStepPose(k, t)), caption: capFold(k + 1), cam: 'fold', foldK: k }));
-{
+if (!TOUR_ONLY) {
+  shots.push({ dur: 1.4, pose: () => applyPose(foldStepPose(0, 0)), caption: `A strip of ${leafCount} paper triangles`, cam: 'net' });
+  design.steps.forEach((_, k) => shots.push({ dur: 0.32, pose: (t) => applyPose(foldStepPose(k, t)), caption: capFold(k + 1), cam: 'fold', foldK: k }));
   const from = foldStepPose(design.steps.length, 0), to = flatPose(state0);
   shots.push({ dur: 0.7, pose: (t) => applyPose(lerpPose(from, to, smoothstep(t)), t > 0.5 ? TABSET : new Set()), caption: 'Glue the tab to close the ring', cam: 'flat' });
 }
-shots.push({ dur: 1.0, pose: () => applyPose(flatPose(state0), TABSET), caption: `${ex.faces.length} faces are hiding in here`, cam: 'flat' });
+shots.push({ dur: TOUR_ONLY ? 1.6 : 1.0, pose: () => applyPose(flatPose(state0), TABSET), caption: `${ex.faces.length} faces are hiding in here`, cam: 'flat' });
 
 // walk the loop of states twice, turning over before any pinch that would be from behind
 function findCycle() {
