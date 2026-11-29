@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180.00mm" height="40.98mm" viewBox="0 0 180.000 40.981">
+<rect width="100%" height="100%" fill="white"/>
+<path d="M7.500,33.481L37.500,33.481L22.500,7.500Z" fill="#e4572e" fill-opacity="0.85" stroke="none"/>
+<path d="M37.500,33.481L52.500,7.500L22.500,7.500Z" fill="#e4572e" fill-opacity="0.85" stroke="none"/>
+<path d="M37.500,33.481L67.500,33.481L52.500,7.500Z" fill="#2b3a67" fill-opacity="0.85" stroke="none"/>
+<path d="M67.500,33.481L82.500,7.500L52.500,7.500Z" fill="#2b3a67" fill-opacity="0.85" stroke="none"/>
+<path d="M67.500,33.481L97.500,33.481L82.500,7.500Z" fill="#f2a922" fill-opacity="0.85" stroke="none"/>
+<path d="M97.500,33.481L112.500,7.500L82.500,7.500Z" fill="#f2a922" fill-opacity="0.85" stroke="none"/>
+<path d="M97.500,33.481L127.500,33.481L112.500,7.500Z" fill="#e4572e" fill-opacity="0.85" stroke="none"/>
+<path d="M127.500,33.481L142.500,7.500L112.500,7.500Z" fill="#e4572e" fill-opacity="0.85" stroke="none"/>
+<path d="M127.500,33.481L157.500,33.481L142.500,7.500Z" fill="#2b3a67" fill-opacity="0.85" stroke="none"/>
+<path d="M157.500,33.481L172.500,7.500L142.500,7.500Z" fill="#e4e0d8" fill-opacity="0.85" stroke="none"/>
+<line x1="7.500" y1="33.481" x2="37.500" y2="33.481" stroke="#111" stroke-width="0.35"/>
+<line x1="37.500" y1="33.481" x2="22.500" y2="7.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="22.500" y1="7.500" x2="7.500" y2="33.481" stroke="#111" stroke-width="0.35"/>
+<line x1="37.500" y1="33.481" x2="52.500" y2="7.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="52.500" y1="7.500" x2="22.500" y2="7.500" stroke="#111" stroke-width="0.35"/>
+<line x1="37.500" y1="33.481" x2="67.500" y2="33.481" stroke="#111" stroke-width="0.35"/>
+<line x1="67.500" y1="33.481" x2="52.500" y2="7.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="67.500" y1="33.481" x2="82.500" y2="7.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="82.500" y1="7.500" x2="52.500" y2="7.500" stroke="#111" stroke-width="0.35"/>
+<line x1="67.500" y1="33.481" x2="97.500" y2="33.481" stroke="#111" stroke-width="0.35"/>
+<line x1="97.500" y1="33.481" x2="82.500" y2="7.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="97.500" y1="33.481" x2="112.500" y2="7.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="112.500" y1="7.500" x2="82.500" y2="7.500" stroke="#111" stroke-width="0.35"/>
+<line x1="97.500" y1="33.481" x2="127.500" y2="33.481" stroke="#111" stroke-width="0.35"/>
+<line x1="127.500" y1="33.481" x2="112.500" y2="7.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="127.500" y1="33.481" x2="142.500" y2="7.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="142.500" y1="7.500" x2="112.500" y2="7.500" stroke="#111" stroke-width="0.35"/>
+<line x1="127.500" y1="33.481" x2="157.500" y2="33.481" stroke="#111" stroke-width="0.35"/>
+<line x1="157.500" y1="33.481" x2="142.500" y2="7.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="157.500" y1="33.481" x2="172.500" y2="7.500" stroke="#111" stroke-width="0.35"/>
+<line x1="172.500" y1="7.500" x2="142.500" y2="7.500" stroke="#111" stroke-width="0.35"/>
+</svg>

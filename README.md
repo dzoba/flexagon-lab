@@ -1,0 +1,89 @@
+# Flexagon Lab
+
+Models a flexagon all the way from a flat paper strip, through folding, to flexing,
+with one geometric engine that works for any strip and leaf shape, not only hexaflexagons.
+
+```
+npm install
+npm run dev     # viewer at http://localhost:5173 (vite)
+npm test        # invariant tests
+```
+
+## Printing
+
+In the viewer, **Print & export** prints the net (front, mirrored back, folding steps) or
+downloads front/back SVGs at any edge length. `npm run nets [edge-mm]` writes the same for every
+preset into `nets/`. Print the back on the reverse of the sheet, flipping on the long edge.
+White circles are valley folds and black circles mountain folds (as seen on the front), numbered
+in folding order. White leaves on the back are sides that never show on any face.
+
+## Architecture (`src/core`)
+
+| file | role |
+|---|---|
+| `strip.js` | **Paper.** A design's net is a list of triangles; leaf *i* is hinged to *i+1* along their shared edge. |
+| `fold.js` | **Folding.** Exact zero-thickness flat folds: each step reflects everything past a hinge and stacks it over/under whatever it lands on (per-region layer stacks). `tuck: k` lifts the strip's free start so the end can slide under it before gluing. Reads the result back as a ring of sectors around the common vertex. |
+| `flatstate.js` | **State.** A ring of *n* sectors, each a stack of leaf placements. Turn-over, rotation, canonical keys, visible faces, and `layerViolations`: the physical check that no paper passes through paper at any crease line. |
+| `pinch.js` | **Flexing.** The pinch flex as real rigid geometry: the ring folds about its centre as a single-vertex mechanism into a book of *n/2* pages, then reopens around the opposite vertex T. Each page must be split so no hinge tears; every legal split is enumerated. Works for any even *n* with equal centre angles; reports *cone* or *saddle* when reopening wouldn't lie flat. |
+| `explore.js` | BFS over all reachable states (the Tuckerman traverse for hexaflexagons), faces, and automatic face colouring (union-find of leaf sides that show together). |
+| `generate.js` | **Novel designs.** Strips described relative to the centre (`ccw` / `cw` / `outer` edge, fold or flat), repeated with rotational symmetry, then layering sampled until physically valid. |
+| `printnet.js` | SVG nets (front + mirrored back) with face colours, cut and crease lines, and numbered mountain/valley folds, plus written folding steps. |
+| `collide.js` | Independent 3D triangle-intersection audit of animated motions. |
+
+New flexes plug in next to `allPinches` (state → candidate motions + next states).
+
+## Designs found by the lab (`src/core/found/*.json`)
+
+Frozen as data, so later generator changes can't alter them. Each folds with no collisions,
+and every flex passes the tear, rigidity, landing and collision checks.
+
+| preset | leaves | faces | states | notes |
+|---|---|---|---|---|
+| Square flexagon · 10 faces | 20 squares | 10, single-colour | 16 | every side of every square is used, exactly once |
+| Square flexagon · 8 faces | 16 squares | 8, single-colour | 16 | |
+| Five-point star flexagon | 30 × 36-36-108 triangles | 5 | 4 (one loop) | radii in the golden ratio: a five-pointed star with 72° points in every state (fatter than a pentagram) |
+| Hexagram flexagon | 36 × 30-30-120 triangles | 5 | 4 (one loop) | a regular hexagram in every state |
+
+"New?" in their names is literal. Quick searches found no description of these, which is not
+proof that none exists.
+
+Leaves can be any convex polygon. The pinch for squares folds the 2×2 ring in half into a
+two-page book and reopens it around the squares' far corners.
+
+## What is verified (`npm test`)
+
+* Trihexaflexagon: pats 2-1-2-1-2-1, 3 states, 3 faces.
+* Hexahexaflexagon (coil, then fold): 6 single-colour faces, 9 states forming a triangulated
+  hexagon (main triangle + 3 ears), i.e. the Tuckerman traverse.
+* For every reachable flex: hinges never separate and leaves never stretch (sampled along the
+  whole motion), the close and reopen phases meet exactly, and the motion ends exactly on the next
+  state's flat layout. Flexes are reversible.
+* No leaf passes through another during any preset fold or flex.
+* The generator rediscovers the trihexaflexagon from a 3-leaf period.
+
+## Open questions
+
+* **Uneven openings.** Some generated designs have pages that can split at two depths. Allowing
+  different depths in different pages ("Allow uneven openings") multiplies the state count. This is
+  off by default because it is not part of classical flexagon theory and has not been checked
+  against physical paper.
+* **Even openings only (the default).** Equilateral designs that show N faces, scanned over 150
+  seeds per period length:
+
+  | leaves/period | designs with N faces | match 2N−3 face pairs | exceed it |
+  |---|---|---|---|
+  | 4 (N=4) | 72 | 72 | 0 |
+  | 5 (N=5) | 86 | 26 | 60 |
+  | 6 (N=6) | 101 | 6 | 95 |
+
+  2N−3 is the edge count of a triangulated N-gon, which is how the literature describes a
+  hexaflexagon's Tuckerman structure (N−2 triangles); the formula itself was derived here, not
+  quoted. Designs that exceed it either expose a constraint missing from the layer check or are
+  not covered by the classical theory. Unresolved; don't treat them as discoveries yet.
+* **Generated fold plans are only checked at the end.** For generated designs the final folded
+  state passes the layer check, but the fold *sequence* (especially the randomly sampled tuck) has
+  not been checked for collisions, so it may not be foldable by hand as shown. The two presets are
+  checked frame by frame.
+* Pinch is the only flex implemented. "No pinch possible", odd rings and cone/saddle results are
+  statements about this flex, not proof the object can't flex some other way.
+* The layer check covers each crease line, not the vertices where several crease lines meet.

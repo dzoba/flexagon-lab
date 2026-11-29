@@ -1,0 +1,18 @@
+Square flexagon, 8 faces (new?)
+16 squares in a 2×2 ring. 8 single-colour faces, 16 states.
+
+Cut out the strip along the solid lines. Crease every dashed line firmly in both directions before folding.
+Numbered circles mark the folds, in order. White circle = valley fold (the front faces come together); black circle = mountain fold, as seen on the front side.
+1. Fold at circle 1 (valley on the front side).
+2. Fold at circle 2 (valley on the front side).
+3. Fold at circle 3 (mountain on the front side).
+4. Fold at circle 4 (valley on the front side).
+5. Fold at circle 5 (mountain on the front side).
+6. Fold at circle 6 (mountain on the front side).
+7. Fold at circle 7 (valley on the front side).
+8. Fold at circle 8 (valley on the front side).
+9. Fold at circle 9 (mountain on the front side).
+10. Fold at circle 10 (valley on the front side).
+11. Fold at circle 11 (mountain on the front side).
+12. Fold at circle 12 (mountain on the front side). Lift the first 14 leaves (#1–#14) and slide the folded part underneath them.
+13. Glue the grey tab face-to-face onto leaf #1. The flexagon is done: pinch it to flex.

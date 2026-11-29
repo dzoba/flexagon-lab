@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180.00mm" height="48.98mm" viewBox="0 0 180.000 48.981">
+<rect width="100%" height="100%" fill="white"/>
+<text x="7.50" y="6" font-family="Helvetica, Arial, sans-serif" font-size="4" fill="#333">Trihexaflexagon — front</text>
+<path d="M7.500,41.481L37.500,41.481L22.500,15.500Z" fill="#e4572e" fill-opacity="0.85" stroke="none"/>
+<text x="22.50" y="33.78" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="4.80" fill="#1d1a17" fill-opacity="0.8">1</text>
+<text x="22.50" y="36.42" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.82" fill="#1d1a17" fill-opacity="0.55">#1</text>
+<path d="M37.500,41.481L52.500,15.500L22.500,15.500Z" fill="#e4572e" fill-opacity="0.85" stroke="none"/>
+<text x="37.50" y="25.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="4.80" fill="#1d1a17" fill-opacity="0.8">1</text>
+<text x="37.50" y="27.76" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.82" fill="#1d1a17" fill-opacity="0.55">#2</text>
+<path d="M37.500,41.481L67.500,41.481L52.500,15.500Z" fill="#2b3a67" fill-opacity="0.85" stroke="none"/>
+<text x="52.50" y="33.78" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="4.80" fill="#1d1a17" fill-opacity="0.8">2</text>
+<text x="52.50" y="36.42" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.82" fill="#1d1a17" fill-opacity="0.55">#3</text>
+<path d="M67.500,41.481L82.500,15.500L52.500,15.500Z" fill="#2b3a67" fill-opacity="0.85" stroke="none"/>
+<text x="67.50" y="25.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="4.80" fill="#1d1a17" fill-opacity="0.8">2</text>
+<text x="67.50" y="27.76" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.82" fill="#1d1a17" fill-opacity="0.55">#4</text>
+<path d="M67.500,41.481L97.500,41.481L82.500,15.500Z" fill="#f2a922" fill-opacity="0.85" stroke="none"/>
+<text x="82.50" y="33.78" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="4.80" fill="#1d1a17" fill-opacity="0.8">3</text>
+<text x="82.50" y="36.42" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.82" fill="#1d1a17" fill-opacity="0.55">#5</text>
+<path d="M97.500,41.481L112.500,15.500L82.500,15.500Z" fill="#f2a922" fill-opacity="0.85" stroke="none"/>
+<text x="97.50" y="25.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="4.80" fill="#1d1a17" fill-opacity="0.8">3</text>
+<text x="97.50" y="27.76" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.82" fill="#1d1a17" fill-opacity="0.55">#6</text>
+<path d="M97.500,41.481L127.500,41.481L112.500,15.500Z" fill="#e4572e" fill-opacity="0.85" stroke="none"/>
+<text x="112.50" y="33.78" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="4.80" fill="#1d1a17" fill-opacity="0.8">1</text>
+<text x="112.50" y="36.42" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.82" fill="#1d1a17" fill-opacity="0.55">#7</text>
+<path d="M127.500,41.481L142.500,15.500L112.500,15.500Z" fill="#e4572e" fill-opacity="0.85" stroke="none"/>
+<text x="127.50" y="25.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="4.80" fill="#1d1a17" fill-opacity="0.8">1</text>
+<text x="127.50" y="27.76" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.82" fill="#1d1a17" fill-opacity="0.55">#8</text>
+<path d="M127.500,41.481L157.500,41.481L142.500,15.500Z" fill="#2b3a67" fill-opacity="0.85" stroke="none"/>
+<text x="142.50" y="33.78" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="4.80" fill="#1d1a17" fill-opacity="0.8">2</text>
+<text x="142.50" y="36.42" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.82" fill="#1d1a17" fill-opacity="0.55">#9</text>
+<path d="M157.500,41.481L172.500,15.500L142.500,15.500Z" fill="#e4e0d8" fill-opacity="0.85" stroke="none"/>
+<text x="157.50" y="25.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="4.80" fill="#1d1a17" fill-opacity="0.8">glue</text>
+<line x1="7.500" y1="41.481" x2="37.500" y2="41.481" stroke="#111" stroke-width="0.35"/>
+<line x1="37.500" y1="41.481" x2="22.500" y2="15.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="22.500" y1="15.500" x2="7.500" y2="41.481" stroke="#111" stroke-width="0.35"/>
+<line x1="37.500" y1="41.481" x2="52.500" y2="15.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="52.500" y1="15.500" x2="22.500" y2="15.500" stroke="#111" stroke-width="0.35"/>
+<line x1="37.500" y1="41.481" x2="67.500" y2="41.481" stroke="#111" stroke-width="0.35"/>
+<line x1="67.500" y1="41.481" x2="52.500" y2="15.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="67.500" y1="41.481" x2="82.500" y2="15.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="82.500" y1="15.500" x2="52.500" y2="15.500" stroke="#111" stroke-width="0.35"/>
+<line x1="67.500" y1="41.481" x2="97.500" y2="41.481" stroke="#111" stroke-width="0.35"/>
+<line x1="97.500" y1="41.481" x2="82.500" y2="15.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="97.500" y1="41.481" x2="112.500" y2="15.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="112.500" y1="15.500" x2="82.500" y2="15.500" stroke="#111" stroke-width="0.35"/>
+<line x1="97.500" y1="41.481" x2="127.500" y2="41.481" stroke="#111" stroke-width="0.35"/>
+<line x1="127.500" y1="41.481" x2="112.500" y2="15.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="127.500" y1="41.481" x2="142.500" y2="15.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="142.500" y1="15.500" x2="112.500" y2="15.500" stroke="#111" stroke-width="0.35"/>
+<line x1="127.500" y1="41.481" x2="157.500" y2="41.481" stroke="#111" stroke-width="0.35"/>
+<line x1="157.500" y1="41.481" x2="142.500" y2="15.500" stroke="#555" stroke-width="0.25" stroke-dasharray="1.2 1"/>
+<line x1="157.500" y1="41.481" x2="172.500" y2="15.500" stroke="#111" stroke-width="0.35"/>
+<line x1="172.500" y1="15.500" x2="142.500" y2="15.500" stroke="#111" stroke-width="0.35"/>
+<circle cx="60.00" cy="28.49" r="2.98" fill="#ffffff" stroke="#1d1a17" stroke-width="0.3"/>
+<text x="60.00" y="29.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="3.42" fill="#1d1a17">1</text>
+<circle cx="105.00" cy="28.49" r="2.98" fill="#1d1a17" stroke="#1d1a17" stroke-width="0.3"/>
+<text x="105.00" y="29.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="3.42" fill="#ffffff">2</text>
+<circle cx="150.00" cy="28.49" r="2.98" fill="#ffffff" stroke="#1d1a17" stroke-width="0.3"/>
+<text x="150.00" y="29.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="3.42" fill="#1d1a17">3</text>
+</svg>

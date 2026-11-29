@@ -1,0 +1,18 @@
+Hexahexaflexagon
+18 equilateral triangles from a straight strip, coiled first. 6 faces.
+
+Cut out the strip along the solid lines. Crease every dashed line firmly in both directions before folding.
+Numbered circles mark the folds, in order. White circle = valley fold (the front faces come together); black circle = mountain fold, as seen on the front side.
+1. Fold at circle 1 (valley on the front side) — coil: roll the strip up one triangle pair.
+2. Fold at circle 2 (valley on the front side) — coil: roll the strip up one triangle pair.
+3. Fold at circle 3 (valley on the front side) — coil: roll the strip up one triangle pair.
+4. Fold at circle 4 (valley on the front side) — coil: roll the strip up one triangle pair.
+5. Fold at circle 5 (valley on the front side) — coil: roll the strip up one triangle pair.
+6. Fold at circle 6 (valley on the front side) — coil: roll the strip up one triangle pair.
+7. Fold at circle 7 (valley on the front side) — coil: roll the strip up one triangle pair.
+8. Fold at circle 8 (valley on the front side) — coil: roll the strip up one triangle pair.
+9. Fold at circle 9 (valley on the front side) — coil: roll the strip up one triangle pair.
+10. Fold at circle 10 (valley on the front side) — fold the coiled strip into a hexagon.
+11. Fold at circle 11 (valley on the front side) — fold again, tucking under the first pair. Lift the first 2 leaves (#1–#2) and slide the folded part underneath them.
+12. Fold at circle 12 (valley on the front side) — fold the glue tab onto the first triangle.
+13. Glue the grey tab face-to-face onto leaf #1. The flexagon is done: pinch it to flex.

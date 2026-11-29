@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flexagon Lab</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <aside id="panel" aria-label="Controls">
+    <header class="masthead">
+      <h1>Flexagon Lab</h1>
+      <p>Fold a strip of paper into a flexagon, then flex it to find its hidden faces.</p>
+    </header>
+
+    <section aria-labelledby="h-designs">
+      <h2 id="h-designs">Designs</h2>
+      <ul id="designList" class="designs" role="listbox" aria-label="Flexagon designs"></ul>
+      <p id="blurb" class="note"></p>
+    </section>
+
+    <section aria-labelledby="h-fold">
+      <h2 id="h-fold">Fold it</h2>
+      <div class="buttons">
+        <button id="foldAll" class="primary">Fold the strip</button>
+        <button id="skip">Skip folding</button>
+      </div>
+      <div class="buttons quiet">
+        <button id="stepBack">Previous fold</button>
+        <button id="stepFwd">Next fold</button>
+        <button id="toNet">Unfold</button>
+      </div>
+      <p id="stepLabel" class="note"></p>
+    </section>
+
+    <section aria-labelledby="h-flex">
+      <h2 id="h-flex">Flex it</h2>
+      <div class="buttons" id="flexButtons"></div>
+      <div class="buttons quiet">
+        <button id="turnOver" title="Shortcut: T">Turn over</button>
+        <button id="rotate" title="Shortcut: R">Rotate</button>
+      </div>
+      <div id="faces" aria-live="polite"></div>
+      <p id="flexNote" class="note"></p>
+      <label class="check"><input type="checkbox" id="uneven" /> <span>Allow uneven openings, where pages split at different depths. Not part of classical flexagon theory and not checked against real paper.</span></label>
+    </section>
+
+    <section aria-labelledby="h-print">
+      <h2 id="h-print">Print the net</h2>
+      <label class="row">Triangle edge, mm <input id="edgeMm" type="number" min="5" max="300" value="30" /></label>
+      <label class="check"><input type="checkbox" id="netLabels" checked /> <span>Show face numbers and fold order</span></label>
+      <div class="buttons">
+        <button id="printNet" class="primary">Print</button>
+        <button id="svgFront">Download front SVG</button>
+        <button id="svgBack">Download back SVG</button>
+      </div>
+      <p class="note">Print the back on the reverse of the sheet, flipping on the long edge. It is mirrored so the faces line up.</p>
+    </section>
+
+    <section aria-labelledby="h-lab">
+      <h2 id="h-lab">Invent one</h2>
+      <p class="note lead">Pick a paper shape and a pattern length. The lab repeats the pattern around the centre and keeps only designs that fold and flex without tearing.</p>
+      <label class="row">Paper shape <select id="shape"></select></label>
+      <label class="row">Leaves per pattern <input id="leaves" type="number" min="2" max="10" value="4" /></label>
+      <label class="row">Seed <input id="seed" type="number" min="1" value="1" /></label>
+      <div class="buttons">
+        <button id="search" class="primary">Search 60 seeds</button>
+        <button id="generate">Try this seed</button>
+      </div>
+      <p id="labNote" class="note" aria-live="polite"></p>
+      <ol id="results"></ol>
+    </section>
+
+    <section aria-labelledby="h-view">
+      <h2 id="h-view">View</h2>
+      <label class="row">Animation speed <input id="speed" type="range" min="0.25" max="3" step="0.05" value="1" /></label>
+      <label class="row">Layer spacing <input id="gap" type="range" min="0" max="0.05" step="0.001" value="0.012" /></label>
+    </section>
+  </aside>
+  <main id="view" aria-label="Workbench">
+    <div id="caption" aria-live="polite"></div>
+    <aside id="mapCard" class="sheet" aria-labelledby="h-map">
+      <div class="mapHead">
+        <h2 id="h-map">Map of states</h2>
+        <button id="mapToggle" aria-expanded="true" aria-controls="mapBody">Hide</button>
+      </div>
+      <div id="mapBody">
+        <svg id="graph" viewBox="-110 -110 220 220" role="img" aria-label="Graph of flexagon states"></svg>
+        <p class="note"><span id="graphStats"></span> Each dot is a state, split into its top and bottom colours; lines are pinches. The ringed dot is where you are.</p>
+      </div>
+    </aside>
+    <button id="tour" class="tourBtn" title="Flex on its own, visiting every state">Tour the faces</button>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

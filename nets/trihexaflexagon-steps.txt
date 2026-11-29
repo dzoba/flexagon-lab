@@ -1,0 +1,9 @@
+Trihexaflexagon
+9 equilateral triangles from a straight strip. 3 faces.
+
+Cut out the strip along the solid lines. Crease every dashed line firmly in both directions before folding.
+Numbered circles mark the folds, in order. White circle = valley fold (the front faces come together); black circle = mountain fold, as seen on the front side.
+1. Fold at circle 1 (valley on the front side) — fold the strip back on itself.
+2. Fold at circle 2 (mountain on the front side) — fold again, tucking under the first triangle. Lift the first 1 leaf (#1) and slide the folded part underneath it.
+3. Fold at circle 3 (valley on the front side) — fold the glue tab onto the first triangle.
+4. Glue the grey tab face-to-face onto leaf #1. The flexagon is done: pinch it to flex.

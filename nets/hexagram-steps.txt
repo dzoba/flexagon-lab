@@ -1,0 +1,30 @@
+Hexagram flexagon (new?)
+36 triangles, 30-30-120. A regular six-pointed star with 5 faces, whose states form a loop.
+
+Cut out the strip along the solid lines. Crease every dashed line firmly in both directions before folding.
+Numbered circles mark the folds, in order. White circle = valley fold (the front faces come together); black circle = mountain fold, as seen on the front side.
+1. Fold at circle 1 (valley on the front side).
+2. Fold at circle 2 (mountain on the front side).
+3. Fold at circle 3 (mountain on the front side).
+4. Fold at circle 4 (mountain on the front side).
+5. Fold at circle 5 (valley on the front side).
+6. Fold at circle 6 (mountain on the front side).
+7. Fold at circle 7 (mountain on the front side).
+8. Fold at circle 8 (mountain on the front side).
+9. Fold at circle 9 (valley on the front side).
+10. Fold at circle 10 (mountain on the front side).
+11. Fold at circle 11 (mountain on the front side).
+12. Fold at circle 12 (mountain on the front side).
+13. Fold at circle 13 (valley on the front side).
+14. Fold at circle 14 (mountain on the front side).
+15. Fold at circle 15 (mountain on the front side).
+16. Fold at circle 16 (mountain on the front side).
+17. Fold at circle 17 (valley on the front side).
+18. Fold at circle 18 (mountain on the front side).
+19. Fold at circle 19 (mountain on the front side).
+20. Fold at circle 20 (mountain on the front side).
+21. Fold at circle 21 (valley on the front side).
+22. Fold at circle 22 (mountain on the front side).
+23. Fold at circle 23 (mountain on the front side).
+24. Fold at circle 24 (mountain on the front side). Lift the first 9 leaves (#1–#9) and slide the folded part underneath them.
+25. Glue the grey tab face-to-face onto leaf #1. The flexagon is done: pinch it to flex.
