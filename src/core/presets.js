@@ -82,8 +82,15 @@ export const twoway12 = found(twoway12Data, 'Two-way pinch test (12 triangles)',
 export const magic = () => ({
   ...trihexaflexagon(),
   name: 'Magic trihexaflexagon',
-  blurb: 'Each face changes its picture the second time it comes round: a frown becomes a smile, NO becomes YES, the moon becomes the sun.',
-  textures: 'magic/trihexaflexagon-tex.json',
+  blurb: 'Each face changes its picture the second time it comes round. Put your own pictures on it below.',
+  magic: true,
+});
+/** The same trick on the hexahexaflexagon: three of its six faces show three different pictures. */
+export const magic6 = () => ({
+  ...hexahexaflexagon(),
+  name: 'Magic hexahexaflexagon',
+  blurb: 'Six faces and fifteen pictures: three of the faces change picture twice. Put your own pictures on it below.',
+  magic: true,
 });
 
-Object.assign(PRESETS, { magic, squares10, squares8, star5, hexagram, twoway12 });
+Object.assign(PRESETS, { magic, magic6, squares10, squares8, star5, hexagram, twoway12 });

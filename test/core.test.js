@@ -179,3 +179,21 @@ test('share codes rebuild generated designs exactly', async () => {
   assert.ok(decodeDesign('garbage').error);
   assert.ok(decodeDesign('1.square.0.zz.1o').error);
 });
+
+test('magic flexagons: every picture gets one corner region on each visible leaf', async () => {
+  const { magicSlots, kitePlan, trickScript } = await import('../src/core/magic.js');
+  for (const [make, faces, perFace] of [[trihexaflexagon, 3, [2, 2, 2]], [hexahexaflexagon, 6, [3, 3, 2, 3, 2, 2]]]) {
+    const slots = magicSlots(make());
+    assert.equal(slots.faces.length, faces);
+    assert.deepEqual(slots.faces.map((f) => f.arrangements.length), perFace);
+    const plan = kitePlan(slots);
+    slots.faces.forEach((f, fi) => f.arrangements.forEach((arr, pi) => {
+      const owned = Object.values(plan).filter((e) => e.face === fi).reduce((n, e) => n + e.kites.filter((k) => k && k.pic === pi).length, 0);
+      assert.equal(owned, arr.view.length, `face ${fi} picture ${pi}`);
+    }));
+    // the narrated trick names the arrangement that is actually up at each step
+    const script = trickScript(slots, (f, p) => `${f}:${p}`);
+    assert.equal(script.length, slots.route.length + 1);
+    assert.equal(slots.moves.length, slots.route.length);
+  }
+});

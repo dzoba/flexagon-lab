@@ -53,6 +53,33 @@ h2 .num {
 .note { font-size: var(--t-s); line-height: 1.5; color: var(--pencil); margin: 8px 0 0; max-width: 46ch; }
 .note.lead { margin: 0 0 10px; }
 
+/* ---------- the invitation to make a magic flexagon ---------- */
+.magicCta {
+  display: block; width: 100%; text-align: left; margin: 18px 0 0; padding: 14px 16px 15px;
+  background: var(--mat); border: none; border-radius: 6px; color: var(--paper); cursor: pointer;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15), 0 6px 16px rgba(45, 90, 76, 0.28);
+}
+.magicCta:hover { background: #336a59; }
+.magicCta .ctaTitle { display: block; font-family: var(--serif); font-weight: 700; font-size: 20px; line-height: 1.15; }
+.magicCta .ctaSub { display: block; font-size: var(--t-s); line-height: 1.45; margin-top: 5px; color: #d9e7e0; }
+
+/* ---------- the magic maker ---------- */
+.magicMaker { margin-top: 16px; padding-top: 4px; }
+.magicMaker h3 { font-family: var(--serif); font-weight: 600; font-size: var(--t-m); margin: 14px 0 6px; }
+.mface { border: 1px solid var(--crease); border-radius: 6px; background: white; padding: 8px 10px 6px; margin: 8px 0; }
+.mfaceHead { display: flex; align-items: center; gap: 8px; font-size: var(--t-s); margin-bottom: 2px; }
+.mfaceHead input[type=color] { width: 24px; height: 24px; padding: 0; border: none; background: none; cursor: pointer; }
+.mfaceName { font-weight: 500; }
+.mfaceWhen { color: var(--pencil); font-size: var(--t-xs); }
+.mslot { display: grid; grid-template-columns: 44px 1fr auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 5px 0; }
+.mslot canvas { grid-row: 1 / 3; width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
+.mslot label { grid-column: 2 / 4; font-size: var(--t-xs); color: var(--pencil); }
+.mslot input[type=text] { font: inherit; font-size: var(--t-m); padding: 5px 7px; border: 1px solid #c9cdc6; border-radius: 4px; min-width: 0; }
+.mslot input[type=text]:disabled { background: #f1f2ef; color: var(--pencil); }
+.mslot .photoBtn { padding: 5px 9px; font-size: var(--t-xs); }
+.trick { padding-left: 20px; margin: 4px 0 0; font-size: var(--t-s); line-height: 1.5; }
+.trick li { margin: 4px 0; }
+
 /* ---------- design picker: each design shown by its real flat shape ---------- */
 .designs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .designs li button {

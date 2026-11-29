@@ -13,6 +13,8 @@ import { generateDesign, SHAPES } from '../src/core/generate.js';
 import { smoothstep, add3 } from '../src/core/geom.js';
 import { netSVG, foldInstructions } from '../src/core/printnet.js';
 import { encodeDesign, decodeDesign } from '../src/core/share.js';
+import { trickScript } from '../src/core/magic.js';
+import { magicPainter, MAGIC_DEFAULTS, drawPicture } from './magic-paint.js';
 
 // card-stock colours, chosen to stand out against the green mat (no greens or teals)
 const PALETTE = ['#e4572e', '#2b3a67', '#f2a922', '#7fb2d6', '#f28482', '#8e5572', '#f4e285', '#b8a1d9', '#b5562b', '#3d5a99', '#f6c6c1', '#c99a2e', '#5c6b7a', '#f7a072', '#a05c7b', '#d6e5ee'];
@@ -133,14 +135,8 @@ function colourLeaves() {
  * texture coordinates come from where it sits on the flat net, so the pictures follow the paper
  * through every fold and flex.
  */
-async function applyTextures(design) {
-  const base = new URL(design.textures, document.baseURI);
-  const meta = await (await fetch(base)).json();
-  const [x0, y0, x1, y1] = meta.bounds;
-  const loader = new THREE.TextureLoader();
-  const load = (f) => new Promise((res) => loader.load(new URL(f, base).href, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }));
-  const [front, back] = await Promise.all([load(meta.front), load(meta.back)]);
-  if (app.design !== design) return; // a different design was loaded meanwhile
+function setLeafTextures(design, front, back, bounds) {
+  const [x0, y0, x1, y1] = bounds;
   const real = design.tab ? design.net.length - 1 : design.net.length;
   design.net.forEach((P, i) => {
     const o = leafObjs[i];
@@ -214,6 +210,7 @@ const busy = () => !!app.anim;
 
 // ---------- loading designs ----------
 function loadDesign(design, folded = null) {
+  if (app.trickCaption) stopTrick();
   app.anim = null; // drop any running animation so its completion can't write into the new design
   app.design = design;
   app.folded = folded || foldDesign(design);
@@ -231,7 +228,8 @@ function loadDesign(design, folded = null) {
     app.seenColours = faceCols;
   }
   colourLeaves();
-  if (design.textures) applyTextures(design);
+  $('magicMaker').hidden = !design.magic;
+  if (design.magic && app.folded.state) setupMagic(design);
   app.mode = 'fold';
   app.step = 0;
   app.state = null;
@@ -426,7 +424,8 @@ function refreshUI() {
     if (app.step === 0) setCaption(`A strip of ${leaves} ${leafWord(d, leaves)}`, `${d.steps.length} folds and a glue tab make it a flexagon.`);
     else if (app.step === d.steps.length) setCaption('Folded', app.folded.state ? 'Next, glue the tab to close the ring.' : `This plan does not close into a flexagon: ${app.folded.errors.join('; ')}.`);
   }
-  if (inFlat && !busy() && app.ex) {
+  if (app.trickCaption) setCaption(...app.trickCaption);
+  else if (inFlat && !busy() && app.ex) {
     const seenCount = app.tour && app.visits ? app.visits.size : 0;
     setCaption(plainName(d), app.tour
       ? `On tour: seen ${seenCount} of ${app.ex.nodes.length} states.`
@@ -589,7 +588,8 @@ const SHORT = {
   star5: 'Five-point star',
   hexagram: 'Hexagram',
   twoway12: 'Two-way test',
-  magic: 'Magic trihexa\u00adflexagon',
+  magic: 'Magic, 3 faces',
+  magic6: 'Magic, 6 faces',
 };
 function thumbnail(design, folded) {
   const st = folded.state;
@@ -642,6 +642,7 @@ $('foldAll').onclick = foldAll;
 $('turnOver').onclick = () => doTurnOver();
 $('rotate').onclick = () => doRotate();
 $('tour').onclick = () => {
+  if (app.trickCaption) stopTrick();
   app.tour = !app.tour;
   if (app.tour) app.visits = new Map(app.state ? [[stateKey(app.state), 1]] : []);
   if (app.tour && app.mode !== 'flat') skipToFlexagon();
@@ -680,11 +681,221 @@ function useGenerated(res, label = 'Your design') {
   syncURL();
 }
 
+// ---------- magic flexagons: your own pictures ----------
+const magic = { key: null, painter: null, pictures: null, colours: null, tex: null, edited: false };
+const magicStore = new Map(); // design key -> { pictures, colours }, kept while the page is open
+const painters = new Map();
+const ORDINAL = ['First time', 'Second time', 'Third time', 'Fourth time'];
+
+function setupMagic(design, fromLink = null) {
+  const key = app.designKey;
+  if (!painters.has(key)) painters.set(key, magicPainter(design));
+  const painter = painters.get(key);
+  if (painter.error) { $('magicMaker').hidden = true; return; }
+  Object.assign(magic, { key, design, painter });
+  const stored = magicStore.get(key);
+  if (stored && !fromLink) {
+    magic.pictures = stored.pictures; magic.colours = stored.colours;
+  } else {
+    const defaults = MAGIC_DEFAULTS[key] || [];
+    magic.pictures = painter.faces.map((n, fi) => Array.from({ length: n }, (_, pi) => ({ text: fromLink?.p?.[fi]?.[pi] ?? defaults[fi]?.[pi] ?? '', photo: null })));
+    magic.colours = painter.slots.faces.map((f, fi) => (/^#[0-9a-f]{6}$/i.test(fromLink?.c?.[fi] || '') ? fromLink.c[fi] : PALETTE[f.colour % PALETTE.length]));
+    magicStore.set(key, { pictures: magic.pictures, colours: magic.colours });
+  }
+  magic.edited = !!fromLink;
+  buildMagicEditor();
+  repaintMagic();
+}
+const magicLabel = (f, p) => {
+  const spec = magic.pictures[f]?.[p];
+  if (!spec) return '?';
+  if (spec.photo) return 'your photo';
+  return spec.text.trim() || 'a plain face';
+};
+function repaintMagic() {
+  const out = magic.painter.paint(magic.pictures, magic.colours, { ppu: 256 });
+  const mk = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const front = mk(out.front), back = mk(out.back);
+  if (app.design === magic.design) setLeafTextures(magic.design, front, back, out.bounds);
+  if (magic.tex) { magic.tex.front.dispose(); magic.tex.back.dispose(); }
+  magic.tex = { front, back };
+  // thumbnails beside each picture field
+  document.querySelectorAll('#magicFaces canvas[data-face]').forEach((c) => {
+    const fi = +c.dataset.face, pi = +c.dataset.pic;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height);
+    g.save(); g.beginPath(); g.arc(c.width / 2, c.height / 2, c.width / 2, 0, 2 * Math.PI); g.clip();
+    const pic = drawPicture(magic.pictures[fi][pi], magic.colours[fi]);
+    const k = 0.25; // show the centre disc of the picture canvas
+    g.drawImage(pic, pic.width * k, pic.height * k, pic.width * (1 - 2 * k), pic.height * (1 - 2 * k), 0, 0, c.width, c.height);
+    g.restore();
+  });
+  renderTrickSteps();
+}
+let repaintTimer = 0;
+const repaintSoon = () => { clearTimeout(repaintTimer); repaintTimer = setTimeout(() => { repaintMagic(); syncURL(); }, 120); };
+
+function buildMagicEditor() {
+  const box = $('magicFaces');
+  box.innerHTML = '';
+  const when = (a) => (a.step === 0 ? (a.where === 'top' ? 'on top at the start' : 'underneath at the start') : `${a.where === 'top' ? 'on top' : 'underneath'} after ${a.step} ${a.step === 1 ? 'pinch' : 'pinches'}`);
+  magic.painter.slots.faces.forEach((face, fi) => {
+    const div = document.createElement('div');
+    div.className = 'mface';
+    div.innerHTML = `<div class="mfaceHead"><input type="color" aria-label="Colour of face ${fi + 1}" value="${magic.colours[fi]}"><span class="mfaceName">Face ${fi + 1}</span><span class="mfaceWhen">first comes up ${when(face.arrangements[0])}</span></div>`;
+    div.querySelector('input[type=color]').oninput = (e) => { magic.colours[fi] = e.target.value; magic.edited = true; repaintSoon(); };
+    face.arrangements.forEach((arr, pi) => {
+      const row = document.createElement('div');
+      row.className = 'mslot';
+      const spec = magic.pictures[fi][pi];
+      const id = `mpic-${fi}-${pi}`;
+      row.innerHTML = `<canvas width="88" height="88" data-face="${fi}" data-pic="${pi}" aria-hidden="true"></canvas>
+        <label for="${id}">${ORDINAL[pi] || `Time ${pi + 1}`}</label>
+        <input id="${id}" type="text" maxlength="40" placeholder="An emoji, a word, or both" />
+        <button type="button" class="photoBtn">${spec.photo ? 'Remove photo' : 'Photo'}</button>
+        <input type="file" accept="image/*" hidden />`;
+      const text = row.querySelector('input[type=text]');
+      text.value = spec.text;
+      text.disabled = !!spec.photo;
+      text.oninput = () => { spec.text = text.value; magic.edited = true; repaintSoon(); };
+      const file = row.querySelector('input[type=file]');
+      const btn = row.querySelector('.photoBtn');
+      btn.onclick = () => {
+        if (spec.photo) { spec.photo = null; btn.textContent = 'Photo'; text.disabled = false; repaintSoon(); return; }
+        file.click();
+      };
+      file.onchange = () => {
+        const f = file.files[0];
+        if (!f) return;
+        const img = new Image();
+        img.onload = () => { spec.photo = img; btn.textContent = 'Remove photo'; text.disabled = true; magic.edited = true; repaintSoon(); updatePhotoNote(); };
+        img.src = URL.createObjectURL(f);
+      };
+      div.appendChild(row);
+    });
+    box.appendChild(div);
+  });
+  updatePhotoNote();
+}
+function updatePhotoNote() {
+  const any = magic.pictures?.some((l) => l.some((s) => s.photo));
+  $('magicPhotoNote').hidden = !any;
+}
+function trickLines() {
+  const pic = (l) => `<b>${esc(l)}</b>`;
+  return trickScript(magic.painter.slots, magicLabel).map((t) => {
+    const was = (n) => (n.was ? ` (it was ${pic(n.was)})` : '');
+    if (t.step === 0) return `Hold it with ${pic(t.top.label)} on top. Turn it over to show ${pic(t.bottom.label)}, then turn it back.`;
+    const move = t.move === 'pinch' ? 'Pinch it open' : 'Turn it over, then pinch it open';
+    return `${move}. On top: ${pic(t.top.label)}${was(t.top)}. Underneath: ${pic(t.bottom.label)}${was(t.bottom)}.`;
+  });
+}
+function renderTrickSteps() {
+  $('trickSteps').innerHTML = trickLines().map((l) => `<li>${l}</li>`).join('');
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms / app.speed));
+const turnOverP = () => new Promise((r) => doTurnOver(r));
+const pinchP = (c) => new Promise((r) => doPinch(c, r));
+/** Plays the trick on the 3D model, showing the underneath after each move. */
+function stopTrick() {
+  app.trickRun = (app.trickRun || 0) + 1;
+  app.trickCaption = null;
+  $('playTrick').textContent = 'Show the trick';
+}
+async function playTrick() {
+  const run = (app.trickRun = (app.trickRun || 0) + 1);
+  $('playTrick').textContent = 'Stop the trick';
+  const live = () => app.trickRun === run && app.design === magic.design;
+  app.tour = false;
+  skipToFlexagon();
+  const lines = trickLines().map((l) => l.replace(/<\/?b>/g, ''));
+  const { moves } = magic.painter.slots;
+  for (let i = 0; i < lines.length && live(); i++) {
+    app.trickCaption = [`The trick, step ${i + 1} of ${lines.length}`, lines[i]];
+    refreshUI();
+    if (i > 0) {
+      const mv = moves[i - 1];
+      if (mv.turn) await turnOverP();
+      if (!live()) break;
+      const c = flexOptions(app.state).list.find((x) => x.side === 'front' && stateKey(x.o.next, false) === mv.next);
+      if (!c) break;
+      await pinchP(c);
+      app.trickCaption = [`The trick, step ${i + 1} of ${lines.length}`, lines[i]];
+      refreshUI();
+    }
+    await wait(1300);
+    if (!live()) break;
+    await turnOverP(); // show what is underneath
+    await wait(1300);
+    if (!live()) break;
+    await turnOverP();
+    await wait(500);
+  }
+  if (app.trickRun === run) { stopTrick(); refreshUI(); }
+}
+$('playTrick').onclick = () => {
+  if ($('playTrick').textContent === 'Stop the trick') { stopTrick(); refreshUI(); return; }
+  if (!busy()) playTrick();
+};
+$('magicReset').onclick = () => {
+  magicStore.delete(magic.key);
+  setupMagic(magic.design);
+  syncURL();
+};
+$('magicCta').onclick = () => {
+  app.designKey = 'magic';
+  loadDesign(PRESETS.magic(), designEntries.get('magic')?.folded);
+  syncURL();
+  skipToFlexagon();
+  $('magicMaker').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+};
+/** Pictures and colours as a URL-safe code (photos stay on this device). */
+function encodeMagic() {
+  const json = JSON.stringify({ c: magic.colours, p: magic.pictures.map((l) => l.map((sp) => (sp.photo ? '' : sp.text))) });
+  return btoa(String.fromCharCode(...new TextEncoder().encode(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeMagic(code) {
+  try {
+    const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0))));
+  } catch { return null; }
+}
+async function printMagic() {
+  const w = window.open('', '_blank');
+  if (!w) { flexNote('The browser blocked the print window. Allow pop-ups for this page, then press Print again.'); return; }
+  const edgeMm = Math.max(5, +$('edgeMm').value || 30);
+  const out = magic.painter.paint(magic.pictures, magic.colours, { ppu: Math.round(Math.min(900, Math.max(200, edgeMm * 12))), labels: $('netLabels').checked });
+  const mirrored = document.createElement('canvas');
+  mirrored.width = out.width; mirrored.height = out.height;
+  const g = mirrored.getContext('2d');
+  g.translate(out.width, 0); g.scale(-1, 1); g.drawImage(out.back, 0, 0);
+  const wMm = (out.width / out.ppu) * edgeMm;
+  const steps = foldInstructions(app.design).map((l) => `<li>${esc(l)}</li>`).join('');
+  const trick = trickLines().map((l) => `<li>${l}</li>`).join('');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(plainName(app.design))}: printable strip</title>
+<style>
+  @page { size: landscape; margin: 10mm; }
+  body { font-family: Helvetica, Arial, sans-serif; margin: 0; color: #222; }
+  .page { page-break-after: always; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 180mm; }
+  .page img { width: ${wMm.toFixed(1)}mm; max-width: 100%; height: auto; }
+  .page p { font-size: 10pt; color: #555; }
+  .steps { padding: 0 8mm; font-size: 11pt; line-height: 1.5; }
+  @media screen { .page { border-bottom: 1px dashed #bbb; padding: 10mm 0; } }
+</style></head><body>
+<div class="page"><img src="${out.front.toDataURL('image/jpeg', 0.92)}" alt="Front of the strip"><p>Front. Cut along the outline.</p></div>
+<div class="page"><img src="${mirrored.toDataURL('image/jpeg', 0.92)}" alt="Back of the strip"><p>Back. Print it on the reverse of the sheet, flipping on the long edge, or glue it back to back with the front.</p></div>
+<div class="steps"><h2>${esc(plainName(app.design))}</h2><h3>Fold it</h3><ol style="list-style:none;padding:0">${steps}</ol><h3>The trick</h3><ol>${trick}</ol></div>
+<script>window.onload = () => setTimeout(() => window.print(), 300);<\/script>
+</body></html>`);
+  w.document.close();
+}
+
 // ---------- sharing ----------
 // Presets link to their own small page (d/<key>/) so link previews show that design's card; lab
 // designs carry their recipe in a share code (s/?g=...). Both pages forward to the app.
 function shareURL() {
   const base = new URL('./', location.href);
+  if (app.design.magic && magic.edited) return new URL(`d/${app.designKey}/?m=${encodeMagic()}`, base).href;
   if (app.designKey !== 'generated') return new URL(`d/${app.designKey}/`, base).href;
   const code = encodeDesign(app.design);
   return code ? new URL(`s/?g=${encodeURIComponent(code)}`, base).href : base.href;
@@ -694,6 +905,7 @@ function syncURL() {
   const u = new URL(location.href);
   const code = app.designKey === 'generated' ? encodeDesign(app.design) : null;
   u.search = app.designKey !== 'generated' ? `?design=${app.designKey}` : code ? `?g=${encodeURIComponent(code)}` : '';
+  if (app.design.magic && magic.edited && magic.key === app.designKey) u.search += `&m=${encodeMagic()}`;
   history.replaceState(null, '', u);
 }
 let toastTimer = 0;
@@ -713,7 +925,8 @@ $('share').onclick = async () => {
   }
   try {
     await navigator.clipboard.writeText(url);
-    toast(`Link copied. Anyone who opens it sees ${esc(app.designKey === 'generated' ? 'this design' : plainName(app.design))}.`);
+    const photos = app.design.magic && magic.pictures?.some((l) => l.some((sp) => sp.photo));
+    toast(`Link copied. Anyone who opens it sees ${esc(app.designKey === 'generated' ? 'this design' : app.design.magic && magic.edited ? 'your pictures' : plainName(app.design))}.${photos ? ' Photos are not in the link; they stay on this device.' : ''}`);
   } catch {
     toast(`Copy this link: <input readonly value="${esc(url)}" onfocus="this.select()" />`);
   }
@@ -794,6 +1007,7 @@ function download(name, text) {
 $('svgFront').onclick = () => download(`${fileBase()}-front.svg`, svgFor('front'));
 $('svgBack').onclick = () => download(`${fileBase()}-back.svg`, svgFor('back'));
 $('printNet').onclick = () => {
+  if (app.design.magic && magic.painter) { printMagic(); return; }
   const w = window.open('', '_blank');
   if (!w) { flexNote('The browser blocked the print window. Allow pop-ups for this page, then press Print again.'); return; }
   const steps = foldInstructions(app.design).map((l) => `<li>${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</li>`).join('');
@@ -846,13 +1060,16 @@ if (sharedFolded?.state) {
 } else {
   app.designKey = startPreset;
   loadDesign(PRESETS[startPreset](), designEntries.get(startPreset)?.folded);
+  if (app.design.magic && params.has('m')) { const m = decodeMagic(params.get('m')); if (m) setupMagic(app.design, m); }
   if (shared) setTimeout(() => toast(esc(shared.error || 'The design in this link does not fold into a flexagon.')), 300);
 }
 // Arrive already flexing: the tour is the best introduction. ?fold starts on the flat strip instead,
 // ?skip on the still flexagon; reduced motion starts still too.
 const autoTour = params.has('tour') || (!params.has('fold') && !params.has('skip') && !reduceMotion);
 if (!params.has('fold')) skipToFlexagon();
-if (autoTour && app.state) { app.tour = true; app.visits = new Map([[stateKey(app.state), 1]]); refreshUI(); setTimeout(tourStep, 300); }
+if (autoTour && app.state && app.design.magic && magic.painter && !params.has('tour')) setTimeout(playTrick, 300); // magic links open on the trick
+else if (autoTour && app.state) { app.tour = true; app.visits = new Map([[stateKey(app.state), 1]]); refreshUI(); setTimeout(tourStep, 300); }
 requestAnimationFrame(frame);
 window.__app = app; // for debugging from the console
 window.__svgFor = svgFor;
+window.__magic = magic;

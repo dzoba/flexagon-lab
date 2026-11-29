@@ -17,11 +17,11 @@
   <meta name="twitter:title" content="Two-way pinch test · Flexagon Lab" />
   <meta name="twitter:description" content="A paper flexagon with 4 faces. Watch it fold, flex it to find every face, then print your own." />
   <meta name="twitter:image" content="https://dzoba.github.io/flexagon-lab/og/twoway12.jpg" />
-  <script>location.replace("../../?design=twoway12");</script>
+  <script>location.replace("../../?design=twoway12" + location.search.replace(/^\?/, '&') + location.hash);</script>
   <style>body { font-family: Georgia, serif; background: #2d5a4c; color: #f8f9f6; padding: 40px; } a { color: #e5cf73; }</style>
 </head>
 <body>
   <p>Opening <a id="go" href="../">Two-way pinch test · Flexagon Lab</a>…</p>
-  <script>document.getElementById('go').href = "../../?design=twoway12";</script>
+  <script>document.getElementById('go').href = "../../?design=twoway12" + location.search.replace(/^\?/, '&') + location.hash;</script>
 </body>
 </html>

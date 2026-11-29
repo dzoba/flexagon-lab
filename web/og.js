@@ -12,6 +12,7 @@ import { flatPositions } from '../src/core/flatstate.js';
 import { allPinches, pinchPose } from '../src/core/pinch.js';
 import { exploreStates } from '../src/core/explore.js';
 import { add3 } from '../src/core/geom.js';
+import { magicPainter, MAGIC_DEFAULTS } from './magic-paint.js';
 
 const W = 1200, H = 630, GAP = 0.012;
 const PALETTE = ['#e4572e', '#2b3a67', '#f2a922', '#7fb2d6', '#f28482', '#8e5572', '#f4e285', '#b8a1d9', '#b5562b', '#3d5a99', '#f6c6c1', '#c99a2e', '#5c6b7a', '#f7a072', '#a05c7b', '#d6e5ee'];
@@ -66,11 +67,14 @@ async function card(key, text = {}) {
   const colour = (i, side) => PALETTE[(ex.colours.map.get(`${i}${side}`) ?? 0) % PALETTE.length];
   // designs with pictures (the magic flexagon): map the painted net onto the leaves, as the viewer does
   let tex = null;
-  if (design.textures) {
-    const base = new URL(design.textures, document.baseURI);
-    const meta = await (await fetch(base)).json();
-    const load = (f) => new Promise((res) => new THREE.TextureLoader().load(new URL(f, base).href, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }));
-    tex = { bounds: meta.bounds, F: await load(meta.front), B: await load(meta.back) };
+  if (design.magic) {
+    const painter = magicPainter(design);
+    const defaults = MAGIC_DEFAULTS[key] || [];
+    const pictures = painter.faces.map((n, fi) => Array.from({ length: n }, (_, pi) => ({ text: defaults[fi]?.[pi] || '' })));
+    const colours = painter.slots.faces.map((f) => PALETTE[f.colour % PALETTE.length]);
+    const out = painter.paint(pictures, colours, { ppu: 256 });
+    const mk = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    tex = { bounds: out.bounds, F: mk(out.front), B: mk(out.back) };
   }
   tris.forEach((t, i) => {
     if (!t || i === tab) return;
@@ -157,7 +161,10 @@ const SPECIAL = {
   site: ['hexahexaflexagon', { title: 'Flexagon Lab', noBrand: true, sub: 'Fold paper flexagons, flex them to find their hidden faces, and invent new ones.', foot: 'Print your own and fold it.' }],
   lab: ['hexagram', { title: 'A flexagon made in the lab', sub: 'Someone invented this one in Flexagon Lab. Open it to fold it and flex it.', foot: 'Print your own and fold it.' }],
 };
-const EXTRA = { magic: { sub: 'A frown turns into a smile, NO into YES, and the moon into the sun.' } };
+const EXTRA = {
+  magic: { title: 'Make a magic flexagon', sub: 'Each face changes its picture the next time it comes round. Put your own pictures on it.', foot: 'Print it and fold it.' },
+  magic6: { title: 'Make a magic flexagon', sub: 'Six faces and fifteen pictures. Put your own pictures on it.', foot: 'Print it and fold it.' },
+};
 const render = (k) => (SPECIAL[k] ? card(...SPECIAL[k]) : card(k, EXTRA[k]));
 if (params.has('all')) {
   const keys = [...Object.keys(SPECIAL), ...Object.keys(PRESETS)];

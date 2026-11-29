@@ -54,7 +54,7 @@ for (const [key, make] of Object.entries(PRESETS)) {
     description: `A paper flexagon with ${ex.faces.length} faces. Watch it fold, flex it to find every face, then print your own.`,
     image: `${SITE}og/${key}.jpg`,
     url: `${SITE}d/${key}/`,
-    go: JSON.stringify(`../../?design=${key}`),
+    go: `${JSON.stringify(`../../?design=${key}`)} + location.search.replace(/^\\?/, '&') + location.hash`,
   }));
 }
 mkdirSync('web/public/s', { recursive: true });

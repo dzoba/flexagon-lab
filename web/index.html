@@ -23,11 +23,28 @@
       <h1>Flexagon Lab</h1>
       <p>A flexagon is a strip of paper folded into a ring that hides extra faces inside itself. Pinch it open and a new face comes up.</p>
     </header>
+    <button id="magicCta" class="magicCta" type="button">
+      <span class="ctaTitle">Make a magic flexagon</span>
+      <span class="ctaSub">Put your own pictures on it. Each face shows a different one the next time it comes round, so a frown turns into a smile. Print it and fold it.</span>
+    </button>
 
     <section class="step" id="step1" aria-labelledby="h-designs">
       <h2 id="h-designs"><span class="num" aria-hidden="true">1</span>Pick a design</h2>
       <ul id="designList" class="designs" role="listbox" aria-label="Flexagon designs"></ul>
       <p id="blurb" class="note"></p>
+      <div id="magicMaker" class="magicMaker" hidden>
+        <h3>Your pictures</h3>
+        <p class="note lead">Type an emoji, a word or two, or both, or use a photo. The flexagon on the mat repaints as you type.</p>
+        <div id="magicFaces"></div>
+        <p id="magicPhotoNote" class="note" hidden>Photos stay on this device: they print, but a shared link carries only the emoji and words.</p>
+        <div class="buttons">
+          <button id="playTrick" class="primary" type="button">Show the trick</button>
+          <button id="magicReset" type="button">Start over</button>
+        </div>
+        <h3>The trick</h3>
+        <ol id="trickSteps" class="trick"></ol>
+        <p class="note">To make it, print it in step 4.</p>
+      </div>
     </section>
 
     <section class="step" id="step2" aria-labelledby="h-fold">

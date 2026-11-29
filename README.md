@@ -124,3 +124,17 @@ open "http://localhost:<port>/og.html?all"    # renders every card
 for f in /tmp/og/*.png; do sips -s format jpeg -s formatOptions 88 "$f" --out web/public/og/$(basename "$f" .png).jpg; done
 npm run share-pages                           # rewrites web/public/d/* and web/public/s/
 ```
+
+## Magic flexagons with your own pictures
+
+"Make a magic flexagon" (top of the panel) opens the maker. Each face of the magic
+trihexaflexagon takes two pictures, and the magic hexahexaflexagon takes fifteen across its six
+faces. A picture is an emoji, a word or two, both, or a photo. The site repaints the strip in the
+browser as you type, plays the trick on the model ("Show the trick"), prints the painted strip at
+true size with its fold marks, and shares the emoji and words in the link (`?m=`; photos stay on
+the device).
+
+How it works: between two appearances of a face, each of its leaves turns so a different corner
+sits at the centre. `src/core/magic.js` follows a flex sequence and records which corner of each
+leaf side is central in each of the face's arrangements, and `web/magic-paint.js` paints each
+picture onto those corner regions with an affine map from the viewer's frame to the net.
