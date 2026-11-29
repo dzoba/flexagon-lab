@@ -8,7 +8,9 @@
     "build": "vite build",
     "test": "node --test test/*.test.js",
     "nets": "node scripts/export-nets.mjs",
-    "share-pages": "node scripts/share-pages.mjs"
+    "share-pages": "node scripts/share-pages.mjs",
+    "deploy": "npm test && vite build && firebase deploy --only hosting",
+    "stats": "node scripts/stats.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.0",

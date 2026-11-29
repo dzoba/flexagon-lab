@@ -1,6 +1,7 @@
-// Usage events, kept separate from where they are recorded. track() names what happened (no
-// personal data: which button, which design); a sink set later sends them to the analytics service.
-// Until then events wait in a short queue.
+// Usage events. track() names what happened (no personal data: which button, which design, how
+// the visitor arrived) and the sink writes it to Firestore in the site's own Firebase project.
+// No cookies, nothing stored on the device; the session id is random per page load. Events are
+// only sent from the live site, and not at all when the browser asks not to be tracked.
 const queue = [];
 let sink = null;
 export function track(name, props = {}) {
@@ -29,3 +30,26 @@ export function watchClicks(design) {
     else if (b.closest('#flexButtons')) track('pinch', { design: design() });
   }, true);
 }
+
+// ---------- the Firestore sink ----------
+const PROJECT = 'flexagon-lab';
+const API_KEY = 'AIzaSyCEc5Qs1SS9LT7ETpiUuh_gcNxgExtGQIk'; // a public web key; firestore.rules limit it to adding events
+const LIVE = /(^|\.)flexagon-lab\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
+const OPTED_OUT = navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true;
+const SESSION = Math.random().toString(36).slice(2, 12);
+let sent = 0;
+function firestoreSink(e) {
+  if (sent++ >= 40) return; // plenty for one visit
+  const str = (v) => ({ stringValue: String(v).slice(0, 24) });
+  const fields = { name: str(e.name), s: { stringValue: SESSION } };
+  for (const k of ['design', 'via', 'screen']) if (e[k] !== undefined && e[k] !== null) fields[k] = str(e[k]);
+  const id = `${SESSION}-${sent}`;
+  const doc = `projects/${PROJECT}/databases/(default)/documents/events/${id}`;
+  fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:commit?key=${API_KEY}`, {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writes: [{ update: { name: doc, fields }, updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }),
+  }).catch(() => {});
+}
+if ((LIVE || new URLSearchParams(location.search).has('analytics-test')) && !OPTED_OUT) setSink(firestoreSink);

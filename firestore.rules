@@ -1,0 +1,20 @@
+rules_version = '2';
+// Usage events: anyone may add one, small and well-formed, stamped with the server's time.
+// Nobody can read, change or delete them from the web; the owner reads them with
+// scripts/stats.mjs, which uses their own Google credentials and bypasses these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /events/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name', 'design', 'via', 'screen', 's', 't'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && (!('design' in request.resource.data) || (request.resource.data.design is string && request.resource.data.design.size() <= 24))
+        && (!('via' in request.resource.data) || (request.resource.data.via is string && request.resource.data.via.size() <= 24))
+        && (!('screen' in request.resource.data) || (request.resource.data.screen is string && request.resource.data.screen.size() <= 8))
+        && request.resource.data.s is string && request.resource.data.s.size() <= 16
+        && request.resource.data.t == request.time;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

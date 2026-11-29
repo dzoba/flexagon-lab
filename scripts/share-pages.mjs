@@ -9,7 +9,9 @@ import { PRESETS } from '../src/core/presets.js';
 import { foldDesign } from '../src/core/fold.js';
 import { exploreStates } from '../src/core/explore.js';
 
-export const SITE = 'https://dzoba.github.io/flexagon-lab/';
+export const SITE = 'https://flexagon-lab.web.app/';
+// pages are also published on the old GitHub Pages address, which forwards to the same path here
+const FORWARD = `<script>if (/github\\.io$/.test(location.hostname)) location.replace('https://flexagon-lab.web.app' + location.pathname.replace(/^\\/flexagon-lab/, '') + location.search + location.hash);</script>`;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function page({ title, description, image, url, go }) {
@@ -32,6 +34,7 @@ function page({ title, description, image, url, go }) {
   <meta name="twitter:title" content="${esc(title)}" />
   <meta name="twitter:description" content="${esc(description)}" />
   <meta name="twitter:image" content="${esc(image)}" />
+  ${FORWARD}
   <script>location.replace(${go});</script>
   <style>body { font-family: Georgia, serif; background: #2d5a4c; color: #f8f9f6; padding: 40px; } a { color: #e5cf73; }</style>
 </head>
@@ -66,3 +69,15 @@ writeFileSync('web/public/s/index.html', page({
   go: "'../' + location.search + location.hash",
 }));
 console.log(`wrote ${Object.keys(PRESETS).length} preset pages and the lab page`);
+
+writeFileSync('web/public/404.html', `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Not found · Flexagon Lab</title>
+  ${FORWARD}
+  <style>body { font-family: Georgia, serif; background: #2d5a4c; color: #f8f9f6; padding: 40px; } a { color: #e5cf73; }</style>
+</head>
+<body><p>There is nothing at this address. <a href="/">Go to Flexagon Lab</a>.</p></body>
+</html>
+`);

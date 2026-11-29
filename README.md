@@ -3,7 +3,7 @@
 Models a flexagon all the way from a flat paper strip, through folding, to flexing,
 with one geometric engine that works for any strip and leaf shape, not only hexaflexagons.
 
-**Live:** https://dzoba.github.io/flexagon-lab/
+**Live:** https://flexagon-lab.web.app/
 
 ```
 npm install
@@ -138,3 +138,16 @@ How it works: between two appearances of a face, each of its leaves turns so a d
 sits at the centre. `src/core/magic.js` follows a flex sequence and records which corner of each
 leaf side is central in each of the face's arrangements, and `web/magic-paint.js` paints each
 picture onto those corner regions with an affine map from the viewer's frame to the net.
+
+## Hosting and usage stats
+
+The site is on Firebase Hosting (project `flexagon-lab`): `npm run deploy` tests, builds and
+deploys. The old GitHub Pages address still builds from `main` and forwards every path (with its
+query) to the same path on https://flexagon-lab.web.app, so old links and their previews keep
+working.
+
+The site records a few usage events in Firestore (`web/analytics.js`): page arrivals and clicks on
+the main buttons, with the design shown. No cookies, nothing stored on the device, nothing personal,
+and nothing at all when the browser sends Do Not Track or Global Privacy Control. `firestore.rules`
+lets the web add events and nothing else. Read them with `npm run stats` (or `npm run stats -- 30`
+for 30 days), which uses your own gcloud login.
