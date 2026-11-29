@@ -46,6 +46,7 @@ import star5Data from './found/star5.json' with { type: 'json' };
 import hexagramData from './found/hexagram.json' with { type: 'json' };
 import squares8Data from './found/squares8.json' with { type: 'json' };
 import squares10Data from './found/squares10.json' with { type: 'json' };
+import twoway12Data from './found/twoway12.json' with { type: 'json' };
 
 const found = (data, name, blurb) => () => ({ ...structuredClone(data), name, blurb });
 
@@ -66,4 +67,23 @@ export const squares8 = found(squares8Data, 'Square flexagon, 8 faces (new?)',
 export const squares10 = found(squares10Data, 'Square flexagon, 10 faces (new?)',
   '20 squares in a 2×2 ring. 10 single-colour faces that use every side of every square, 16 states.');
 
-Object.assign(PRESETS, { squares10, squares8, star5, hexagram });
+/**
+ * A paper test for the open question: 12 triangles, 6 folds, no tucks. Its first pinch can
+ * open each page at two depths (bottom face becomes 2 at depth 1, or 3 at depth 3).
+ */
+export const twoway12 = found(twoway12Data, 'Two-way pinch test (12 triangles)',
+  '12 triangles, 4 faces. The first pinch can open at two depths; fold one to find out whether paper allows both.');
+
+/**
+ * Magic trihexaflexagon: the classic 9-triangle trihexaflexagon with pictures painted by
+ * scripts/magic-paint.py so every face shows a different picture the second time it comes round
+ * (frown -> smile, NO -> YES, moon -> sun). The textures live in web/public/magic/.
+ */
+export const magic = () => ({
+  ...trihexaflexagon(),
+  name: 'Magic trihexaflexagon',
+  blurb: 'Each face changes its picture the second time it comes round: a frown becomes a smile, NO becomes YES, the moon becomes the sun.',
+  textures: 'magic/trihexaflexagon-tex.json',
+});
+
+Object.assign(PRESETS, { magic, squares10, squares8, star5, hexagram, twoway12 });

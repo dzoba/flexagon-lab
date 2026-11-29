@@ -127,6 +127,34 @@ function colourLeaves() {
     o.back.material.color.set(cb !== undefined && faceSeen(cb) ? PALETTE[cb % PALETTE.length] : UNSEEN);
   }
 }
+/**
+ * Painted designs (e.g. the magic trihexaflexagon) carry front/back net images. Each leaf's
+ * texture coordinates come from where it sits on the flat net, so the pictures follow the paper
+ * through every fold and flex.
+ */
+async function applyTextures(design) {
+  const base = new URL(design.textures, document.baseURI);
+  const meta = await (await fetch(base)).json();
+  const [x0, y0, x1, y1] = meta.bounds;
+  const loader = new THREE.TextureLoader();
+  const load = (f) => new Promise((res) => loader.load(new URL(f, base).href, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }));
+  const [front, back] = await Promise.all([load(meta.front), load(meta.back)]);
+  if (app.design !== design) return; // a different design was loaded meanwhile
+  const real = design.tab ? design.net.length - 1 : design.net.length;
+  design.net.forEach((P, i) => {
+    const o = leafObjs[i];
+    const uv = new Float32Array((o.K - 2) * 6);
+    for (let f = 0; f < o.K - 2; f++) {
+      [0, f + 1, f + 2].forEach((vi, k) => {
+        uv[f * 6 + k * 2] = (P[vi][0] - x0) / (x1 - x0);
+        uv[f * 6 + k * 2 + 1] = (P[vi][1] - y0) / (y1 - y0);
+      });
+    }
+    o.geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (i >= real) return;
+    for (const [m, t] of [[o.front.material, front], [o.back.material, back]]) { m.map = t; m.color.set('#ffffff'); m.needsUpdate = true; }
+  });
+}
 // a colour group is "seen" if it is a face colour (singleton groups are sides that never show)
 const faceSeen = (c) => app.seenColours?.has(c);
 
@@ -202,6 +230,7 @@ function loadDesign(design, folded = null) {
     app.seenColours = faceCols;
   }
   colourLeaves();
+  if (design.textures) applyTextures(design);
   app.mode = 'fold';
   app.step = 0;
   app.state = null;
@@ -541,6 +570,8 @@ const SHORT = {
   squares8: 'Squares, 8 faces',
   star5: 'Five-point star',
   hexagram: 'Hexagram',
+  twoway12: 'Two-way test',
+  magic: 'Magic trihexa\u00adflexagon',
 };
 function thumbnail(design, folded) {
   const st = folded.state;

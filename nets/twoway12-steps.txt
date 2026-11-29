@@ -1,0 +1,12 @@
+Two-way pinch test (12 triangles)
+12 triangles, 4 faces. The first pinch can open at two depths; fold one to find out whether paper allows both.
+
+Cut out the strip along the solid lines. Crease every dashed line firmly in both directions before folding.
+Numbered circles mark the folds, in order. White circle = valley fold (the front faces come together); black circle = mountain fold, as seen on the front side.
+1. Fold at circle 1 (mountain on the front side).
+2. Fold at circle 2 (mountain on the front side).
+3. Fold at circle 3 (mountain on the front side).
+4. Fold at circle 4 (mountain on the front side).
+5. Fold at circle 5 (mountain on the front side).
+6. Fold at circle 6 (mountain on the front side).
+7. Glue the grey tab face-to-face onto leaf #1. The flexagon is done: pinch it to flex.
