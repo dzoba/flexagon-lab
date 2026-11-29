@@ -15,6 +15,7 @@ import { netSVG, foldInstructions } from '../src/core/printnet.js';
 import { encodeDesign, decodeDesign } from '../src/core/share.js';
 import { trickScript } from '../src/core/magic.js';
 import { magicPainter, MAGIC_DEFAULTS, drawPicture } from './magic-paint.js';
+import { track, watchClicks } from './analytics.js';
 
 // card-stock colours, chosen to stand out against the green mat (no greens or teals)
 const PALETTE = ['#e4572e', '#2b3a67', '#f2a922', '#7fb2d6', '#f28482', '#8e5572', '#f4e285', '#b8a1d9', '#b5562b', '#3d5a99', '#f6c6c1', '#c99a2e', '#5c6b7a', '#f7a072', '#a05c7b', '#d6e5ee'];
@@ -757,7 +758,7 @@ function buildMagicEditor() {
       const text = row.querySelector('input[type=text]');
       text.value = spec.text;
       text.disabled = !!spec.photo;
-      text.oninput = () => { spec.text = text.value; magic.edited = true; repaintSoon(); };
+      text.oninput = () => { if (!magic.edited) track('magic_edit', { design: app.designKey }); spec.text = text.value; magic.edited = true; repaintSoon(); };
       const file = row.querySelector('input[type=file]');
       const btn = row.querySelector('.photoBtn');
       btn.onclick = () => {
@@ -768,7 +769,7 @@ function buildMagicEditor() {
         const f = file.files[0];
         if (!f) return;
         const img = new Image();
-        img.onload = () => { spec.photo = img; btn.textContent = 'Remove photo'; text.disabled = true; magic.edited = true; repaintSoon(); updatePhotoNote(); };
+        img.onload = () => { track('magic_photo', { design: app.designKey }); spec.photo = img; btn.textContent = 'Remove photo'; text.disabled = true; magic.edited = true; repaintSoon(); updatePhotoNote(); };
         img.src = URL.createObjectURL(f);
       };
       div.appendChild(row);
@@ -1073,3 +1074,9 @@ requestAnimationFrame(frame);
 window.__app = app; // for debugging from the console
 window.__svgFor = svgFor;
 window.__magic = magic;
+watchClicks(() => app.designKey);
+track('arrive', {
+  design: app.designKey,
+  via: params.has('g') ? 'lab link' : params.has('m') ? 'magic link' : /\/d\//.test(document.referrer) || params.has('design') ? 'design link' : 'direct',
+  screen: window.matchMedia('(max-width: 820px)').matches ? 'phone' : 'wide',
+});
