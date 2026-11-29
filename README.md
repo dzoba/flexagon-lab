@@ -81,15 +81,16 @@ two-page book and reopens it around the squares' far corners.
   different depths in different pages ("Allow uneven openings") multiplies the state count. This is
   off by default because it is not part of classical flexagon theory and has not been checked
   against physical paper.
-* **Even openings only (the default).** Equilateral designs that show N faces, scanned over 150
-  seeds per period length:
+* **Even openings only (the default).** Equilateral designs scanned over 150 seeds per pattern length:
 
-  | leaves/period | designs with N faces | match 2N−3 face pairs | exceed it |
+  | faces (N) | designs with N single-colour faces | match 2N−3 | exceed it |
   |---|---|---|---|
-  | 4 (N=4) | 72 | 72 | 0 |
-  | 5 (N=5) | 86 | 26 | 60 |
-  | 6 (N=6) | 101 | 6 | 95 |
+  | 3 | 20 | 20 | 0 |
+  | 4 | 66 | 66 | 0 |
+  | 5 | 91 | 26 | 65 |
+  | 6 | 107 | 4 | 103 |
 
+  (150 seeds per pattern length, equilateral leaves, current generator.)
   2N−3 is the edge count of a triangulated N-gon, which is how the literature describes a
   hexaflexagon's Tuckerman structure (N−2 triangles); the formula itself was derived here, not
   quoted. Designs that exceed it either expose a constraint missing from the layer check or are
