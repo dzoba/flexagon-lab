@@ -144,7 +144,7 @@ for (let lap = 0; lap < 2; lap++) {
     shots.push({ dur: 0.45, pose: () => applyPose(flatPose(rest), TABSET), caption: label, cam: 'flat' });
   }
 }
-shots.push({ dur: 1.6, pose: () => applyPose(flatPose(S), TABSET), caption: 'Fold your own: dzoba.github.io/flexagon-lab', cam: 'flat', end: true });
+shots.push({ dur: 1.6, pose: () => applyPose(flatPose(S), TABSET), caption: 'Fold your own: flexagon-lab.web.app', cam: 'flat', end: true });
 
 // ---------- camera ----------
 function bounds(tris) {
