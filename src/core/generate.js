@@ -145,7 +145,7 @@ export function generateDesign({ shape = 'equilateral', leaves = 3, centre, seed
         net: walk.net,
         steps,
         tab: true,
-        generated: { shape, leaves: P, seed, n, advance },
+        generated: { shape, leaves: P, seed, n, advance, centre: ci0, period: period.map((c) => ({ ...c })) },
       };
       const r = foldDesign(design);
       if (r.state) return { design, folded: r };

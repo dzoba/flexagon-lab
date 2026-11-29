@@ -12,6 +12,7 @@ import { exploreStates } from '../src/core/explore.js';
 import { generateDesign, SHAPES } from '../src/core/generate.js';
 import { smoothstep, add3 } from '../src/core/geom.js';
 import { netSVG, foldInstructions } from '../src/core/printnet.js';
+import { encodeDesign, decodeDesign } from '../src/core/share.js';
 
 // card-stock colours, chosen to stand out against the green mat (no greens or teals)
 const PALETTE = ['#e4572e', '#2b3a67', '#f2a922', '#7fb2d6', '#f28482', '#8e5572', '#f4e285', '#b8a1d9', '#b5562b', '#3d5a99', '#f6c6c1', '#c99a2e', '#5c6b7a', '#f7a072', '#a05c7b', '#d6e5ee'];
@@ -623,7 +624,7 @@ function addDesign(key, make, label, folded = null) {
   entry.folded = f;
   entry.button.innerHTML = `${thumbnail(design, f)}<span>${label}</span>`;
   entry.button.title = plainName(design);
-  entry.button.onclick = () => { app.designKey = key; loadDesign(entry.make(), entry.folded); };
+  entry.button.onclick = () => { app.designKey = key; loadDesign(entry.make(), entry.folded); syncURL(); };
 }
 function markSelected() {
   for (const [k, e] of designEntries) e.button.setAttribute('aria-selected', String(k === app.designKey));
@@ -672,11 +673,51 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'r') doRotate();
 });
 
-function useGenerated(res) {
-  addDesign('generated', () => res.design, 'Your design', res.folded);
+function useGenerated(res, label = 'Your design') {
+  addDesign('generated', () => res.design, label, res.folded);
   app.designKey = 'generated';
   loadDesign(res.design, res.folded);
+  syncURL();
 }
+
+// ---------- sharing ----------
+// Presets link to their own small page (d/<key>/) so link previews show that design's card; lab
+// designs carry their recipe in a share code (s/?g=...). Both pages forward to the app.
+function shareURL() {
+  const base = new URL('./', location.href);
+  if (app.designKey !== 'generated') return new URL(`d/${app.designKey}/`, base).href;
+  const code = encodeDesign(app.design);
+  return code ? new URL(`s/?g=${encodeURIComponent(code)}`, base).href : base.href;
+}
+/** Keep the address bar on the design you are looking at, so copying it works too. */
+function syncURL() {
+  const u = new URL(location.href);
+  const code = app.designKey === 'generated' ? encodeDesign(app.design) : null;
+  u.search = app.designKey !== 'generated' ? `?design=${app.designKey}` : code ? `?g=${encodeURIComponent(code)}` : '';
+  history.replaceState(null, '', u);
+}
+let toastTimer = 0;
+function toast(html) {
+  const t = $('toast');
+  t.innerHTML = html;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 4000);
+}
+$('share').onclick = async () => {
+  const url = shareURL();
+  // phones: the system share sheet; elsewhere: copy the link
+  if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: `${plainName(app.design)} · Flexagon Lab`, url }); } catch { /* closed the sheet */ }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast(`Link copied. Anyone who opens it sees ${esc(app.designKey === 'generated' ? 'this design' : plainName(app.design))}.`);
+  } catch {
+    toast(`Copy this link: <input readonly value="${esc(url)}" onfocus="this.select()" />`);
+  }
+};
 $('generate').onclick = () => {
   const res = generateDesign({ shape: $('shape').value, leaves: +$('leaves').value, seed: +$('seed').value });
   if (res.error) { $('labNote').textContent = res.error; return; }
@@ -703,7 +744,7 @@ $('search').onclick = async () => {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.textContent = `${f.faces} faces, ${f.states} states (seed ${f.s})`;
-    b.onclick = () => { hidePeek(); $('seed').value = f.s; useGenerated(f.res); $('labNote').textContent = `Loaded seed ${f.s}: ${f.faces} faces, ${f.states} states.`; };
+    b.onclick = () => { hidePeek(); $('seed').value = f.s; useGenerated(f.res); $('labNote').textContent = `Loaded seed ${f.s}: ${f.faces} faces, ${f.states} states. Share sends a link to this exact design.`; };
     for (const ev of ['mouseenter', 'focus']) b.addEventListener(ev, () => showPeek(f, b));
     for (const ev of ['mouseleave', 'blur']) b.addEventListener(ev, hidePeek);
     li.appendChild(b);
@@ -796,8 +837,17 @@ function frame(now) {
 }
 const params = new URLSearchParams(location.search);
 const startPreset = PRESETS[params.get('design')] ? params.get('design') : 'hexahexaflexagon';
-app.designKey = startPreset;
-loadDesign(PRESETS[startPreset](), designEntries.get(startPreset)?.folded);
+const shared = params.has('g') ? decodeDesign(params.get('g')) : null;
+const sharedFolded = shared?.design ? foldDesign(shared.design) : null;
+if (sharedFolded?.state) {
+  addDesign('generated', () => shared.design, 'Shared design', sharedFolded);
+  app.designKey = 'generated';
+  loadDesign(shared.design, sharedFolded);
+} else {
+  app.designKey = startPreset;
+  loadDesign(PRESETS[startPreset](), designEntries.get(startPreset)?.folded);
+  if (shared) setTimeout(() => toast(esc(shared.error || 'The design in this link does not fold into a flexagon.')), 300);
+}
 // Arrive already flexing: the tour is the best introduction. ?fold starts on the flat strip instead,
 // ?skip on the still flexagon; reduced motion starts still too.
 const autoTour = params.has('tour') || (!params.has('fold') && !params.has('skip') && !reduceMotion);

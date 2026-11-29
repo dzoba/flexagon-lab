@@ -154,3 +154,28 @@ test('lab-found presets: stars and squares fold cleanly and flex without tearing
     }
   }
 });
+
+test('share codes rebuild generated designs exactly', async () => {
+  const { encodeDesign, decodeDesign } = await import('../src/core/share.js');
+  const { generateDesign } = await import('../src/core/generate.js');
+  let checked = 0;
+  for (const shape of ['equilateral', 'square', 'penta', 'silver']) {
+    for (let seed = 1; seed <= 6; seed++) {
+      const res = generateDesign({ shape, leaves: 4, seed });
+      if (res.error) continue;
+      const code = encodeDesign(res.design);
+      assert.ok(code && code.length < 300, `short code (${code && code.length})`);
+      const back = decodeDesign(code);
+      assert.ok(back.design, back.error);
+      assert.deepEqual(back.design.net, res.design.net);
+      assert.deepEqual(back.design.steps, res.design.steps);
+      const f = foldDesign(back.design);
+      assert.ok(f.state, 'shared design folds');
+      assert.equal(exploreStates(f.state, { symmetricOnly: true }).nodes.length, exploreStates(res.folded.state, { symmetricOnly: true }).nodes.length);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 6, `checked ${checked}`);
+  assert.ok(decodeDesign('garbage').error);
+  assert.ok(decodeDesign('1.square.0.zz.1o').error);
+});

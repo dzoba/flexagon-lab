@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node --test test/*.test.js",
-    "nets": "node scripts/export-nets.mjs"
+    "nets": "node scripts/export-nets.mjs",
+    "share-pages": "node scripts/share-pages.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.0",

@@ -102,3 +102,25 @@ two-page book and reopens it around the squares' far corners.
 * Pinch is the only flex implemented. "No pinch possible", odd rings and cone/saddle results are
   statements about this flex, not proof the object can't flex some other way.
 * The layer check covers each crease line, not the vertices where several crease lines meet.
+
+## Sharing and link previews
+
+The Share button copies a link to whatever is on screen (on phones it opens the share sheet).
+Presets link to `d/<preset>/`; designs from the lab link to `s/?g=<code>`, where the code is the
+design's recipe (paper shape, one period of strip choices, fold steps; see `src/core/share.js`),
+so the strip is rebuilt exactly on the other end.
+
+Those two kinds of page exist so link previews work on a static host: crawlers read Open Graph
+tags without running JavaScript, so every shareable URL is its own small HTML file naming its own
+1200 × 630 card, and it forwards visitors to the app. Lab designs all share one card (`og/lab.jpg`),
+since a static host cannot draw a card per design.
+
+To redraw the cards after changing a preset:
+
+```
+npm run dev                                   # app on its usual port
+node scripts/frame-server.mjs /tmp/og 5299    # receives the PNGs
+open "http://localhost:<port>/og.html?all"    # renders every card
+for f in /tmp/og/*.png; do sips -s format jpeg -s formatOptions 88 "$f" --out web/public/og/$(basename "$f" .png).jpg; done
+npm run share-pages                           # rewrites web/public/d/* and web/public/s/
+```

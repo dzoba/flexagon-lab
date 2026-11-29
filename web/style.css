@@ -129,8 +129,11 @@ h2 .num {
 .note { font-size: var(--t-xs); margin: 4px 0 0; }
 
 /* the tour: the app's best trick, so it sits on the mat as the main action */
-.tourBtn {
+.matActions {
   position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 2;
+  display: flex; gap: 10px; align-items: stretch;
+}
+.tourBtn {
   font-family: var(--serif); font-weight: 700; font-size: 19px; line-height: 1;
   padding: 14px 26px 14px 22px; border-radius: 6px; border: none;
   background: var(--paper); color: var(--graphite);
@@ -145,6 +148,20 @@ h2 .num {
 .tourBtn.on { background: var(--ruler); }
 .tourBtn.on::before { width: 13px; height: 13px; border: none; background: var(--graphite); border-radius: 1px; }
 .tourBtn:disabled { opacity: 0.5; }
+.shareBtn {
+  font-family: var(--serif); font-weight: 700; font-size: 17px; line-height: 1;
+  padding: 0 18px; border-radius: 6px; border: none;
+  background: rgba(248, 249, 246, 0.16); color: var(--paper);
+  box-shadow: inset 0 0 0 1.5px rgba(248, 249, 246, 0.55);
+}
+.shareBtn:hover:not(:disabled) { background: rgba(248, 249, 246, 0.26); }
+#toast {
+  position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 4;
+  background: var(--graphite); color: var(--paper); border-radius: 6px; padding: 10px 14px;
+  font-size: var(--t-s); line-height: 1.4; max-width: min(90%, 440px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+}
+#toast input { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: var(--t-xs); padding: 4px 6px; border-radius: 3px; border: none; }
 
 #results { padding-left: 22px; margin: 8px 0 0; font-size: var(--t-s); line-height: 1.45; }
 #results li { margin: 2px 0; }
@@ -180,7 +197,11 @@ h2 .num {
   #mapCard.collapsed { width: auto; }
   #mapCard.collapsed .mapHead { gap: 14px; }
   #mapCard:not(.collapsed) { bottom: 66px; } /* open: sit above the tour button */
-  .tourBtn { left: 12px; bottom: 12px; transform: none; font-size: 16px; padding: 11px 16px 11px 14px; gap: 10px; }
+  .matActions { display: contents; } /* phones: the buttons place themselves on the mat */
+  .tourBtn { position: absolute; z-index: 2; left: 12px; bottom: 12px; font-size: 16px; padding: 11px 16px 11px 14px; gap: 10px; }
+  .shareBtn { position: absolute; z-index: 2; top: 10px; right: 12px; font-size: 15px; padding: 9px 14px; }
+  #caption { right: 96px; }
+  #toast { bottom: auto; top: 56px; }
   .row select { width: 170px; }
   button { padding: 9px 13px; } /* bigger touch targets */
   #peek { display: none !important; }

@@ -19,8 +19,9 @@ createServer((req, res) => {
   req.on('data', (c) => chunks.push(c));
   req.on('end', () => {
     if (url.pathname === '/frame') {
-      const i = String(+url.searchParams.get('i')).padStart(5, '0');
-      writeFileSync(join(outDir, `frame_${i}.png`), Buffer.concat(chunks));
+      const name = url.searchParams.get('name'); // named images (link preview cards) instead of numbered frames
+      const file = name && /^[\w-]+$/.test(name) ? `${name}.png` : `frame_${String(+url.searchParams.get('i')).padStart(5, '0')}.png`;
+      writeFileSync(join(outDir, file), Buffer.concat(chunks));
       res.end('ok');
     } else if (url.pathname === '/done') {
       writeFileSync(join(outDir, 'DONE'), Buffer.concat(chunks));
