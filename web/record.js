@@ -105,7 +105,7 @@ if (!TOUR_ONLY) {
   const from = foldStepPose(design.steps.length, 0), to = flatPose(state0);
   shots.push({ dur: 0.7, pose: (t) => applyPose(lerpPose(from, to, smoothstep(t)), t > 0.5 ? TABSET : new Set()), caption: 'Glue the tab to close the ring', cam: 'flat' });
 }
-shots.push({ dur: TOUR_ONLY ? 1.6 : 1.0, pose: () => applyPose(flatPose(state0), TABSET), caption: `${ex.faces.length} faces are hiding in here`, cam: 'flat' });
+if (!TOUR_ONLY) shots.push({ dur: 1.0, pose: () => applyPose(flatPose(state0), TABSET), caption: `${ex.faces.length} faces are hiding in here`, cam: 'flat' });
 
 // walk the loop of states twice, turning over before any pinch that would be from behind
 function findCycle() {
