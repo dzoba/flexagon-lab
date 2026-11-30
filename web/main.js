@@ -872,7 +872,7 @@ $('magicCta').onclick = () => {
   skipToFlexagon();
   $('magicMaker').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 };
-/** Pictures and colours as a URL-safe code. Photos go up separately, when you share (see photoShare). */
+/** Pictures and colours as a URL-safe code. Photos go up separately, when you share (see saveShare). */
 function encodeMagic() {
   const json = JSON.stringify({ c: magic.colours, p: magic.pictures.map((l) => l.map((sp) => (sp.photo ? '' : sp.text))) });
   return btoa(String.fromCharCode(...new TextEncoder().encode(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -914,12 +914,24 @@ async function printMagic() {
 }
 
 // ---------- sharing ----------
-// Presets link to their own small page (d/<key>/) so link previews show that design's card; lab
-// designs carry their recipe in a share code (s/?g=...). Both pages forward to the app.
+// An unchanged preset links to its own small page (d/<key>/) with a fixed preview card. A lab
+// design, or a magic flexagon with your pictures, is saved when you press Share: one document
+// holding its code, a preview card drawn here, and small JPEG copies of any photos (re-encoded, so
+// no camera details go with them). The link /x/<id> names it, and a function on the server gives
+// that link its own preview (functions/index.js). Nothing uploads until you press Share.
+const isMagicEdit = () => !!(app.design.magic && magic.edited && magic.key === app.designKey);
+const needsSave = () => isMagicEdit() || app.designKey === 'generated';
+const saved = new Map(); // what was shared -> its id, so sharing it again reuses the link
+function shareSignature() {
+  if (app.designKey === 'generated') return `generated|${encodeDesign(app.design)}`;
+  return `${app.designKey}|${encodeMagic()}|${magic.pictures.flat().map((sp) => sp.photo?.dataset.serial || '').join(',')}`;
+}
+const savedId = () => (needsSave() ? saved.get(shareSignature()) || null : null);
+/** The link for what is on screen, as it stands (saving nothing). */
 function shareURL() {
   const base = new URL('./', location.href);
-  if (hasPhotos() && photoShareId()) return new URL(`d/${app.designKey}/?p=${photoShareId()}`, base).href;
-  if (app.design.magic && magic.edited) return new URL(`d/${app.designKey}/?m=${encodeMagic()}`, base).href;
+  if (savedId()) return new URL(`x/${savedId()}`, base).href;
+  if (isMagicEdit()) return new URL(`d/${app.designKey}/?m=${encodeMagic()}`, base).href;
   if (app.designKey !== 'generated') return new URL(`d/${app.designKey}/`, base).href;
   const code = encodeDesign(app.design);
   return code ? new URL(`s/?g=${encodeURIComponent(code)}`, base).href : base.href;
@@ -929,18 +941,10 @@ function syncURL() {
   const u = new URL(location.href);
   const code = app.designKey === 'generated' ? encodeDesign(app.design) : null;
   u.search = app.designKey !== 'generated' ? `?design=${app.designKey}` : code ? `?g=${encodeURIComponent(code)}` : '';
-  if (hasPhotos() && photoShareId()) u.search += `&p=${photoShareId()}`;
-  else if (app.design.magic && magic.edited && magic.key === app.designKey) u.search += `&m=${encodeMagic()}`;
+  if (isMagicEdit() && savedId()) u.search += `&p=${savedId()}`;
+  else if (isMagicEdit()) u.search += `&m=${encodeMagic()}`;
   history.replaceState(null, '', u);
 }
-
-// ---------- sharing photos ----------
-// A magic flexagon with photos is saved, when you press Share, as one document holding its code
-// and small JPEG copies of the photos (re-encoded, so no camera details go with them). The link
-// names that document by a random id. Nothing uploads until you share.
-const photoShares = new Map(); // what was shared -> document id, so sharing again reuses the link
-const photoSignature = () => `${app.designKey}|${encodeMagic()}|${magic.pictures.flat().map((sp) => sp.photo?.dataset.serial || '').join(',')}`;
-const photoShareId = () => photoShares.get(photoSignature()) || null;
 function photoFields() {
   const flat = magic.pictures.flat();
   for (const q of [0.85, 0.72, 0.6, 0.45, 0.3]) {
@@ -953,23 +957,48 @@ function photoFields() {
       fields[`p${i}`] = d;
       total += d.length;
     });
-    if (ok && total < 900000) return fields;
+    if (ok && total < 780000) return fields; // leaves room in the document for the card
   }
   throw new Error('photos too large');
 }
-async function photoShare() {
-  const sig = photoSignature();
-  if (photoShares.has(sig)) return photoShares.get(sig);
-  if (magic.pictures.flat().length > 15) throw new Error('too many pictures');
+/** The link preview card for what is on screen, as a JPEG data URL (drawn by web/card.js). */
+async function cardJPEG() {
+  const { renderCard } = await import('./card.js');
+  const c = document.createElement('canvas');
+  c.width = 1200; c.height = 630;
+  const mg = isMagicEdit();
+  renderCard(c, {
+    design: app.design,
+    paint: mg ? magic.painter.paint(magic.pictures, magic.colours, { ppu: 256 }) : null,
+    text: mg
+      ? { title: app.designKey === 'magic6' ? 'A magic hexahexaflexagon' : 'A magic flexagon', sub: 'Each face changes its picture the next time it comes round. Open it to see the trick.', foot: 'Print it and fold it.' }
+      : { title: 'A flexagon made in the lab' },
+  });
+  for (const q of [0.85, 0.75, 0.6, 0.45]) { const d = c.toDataURL('image/jpeg', q); if (d.length <= 195000) return d; }
+  return null;
+}
+async function saveShare() {
+  const sig = shareSignature();
+  if (saved.has(sig)) return saved.get(sig);
+  const fields = { k: app.designKey };
+  if (app.designKey === 'generated') {
+    fields.g = encodeDesign(app.design);
+    if (!fields.g) throw new Error('no share code');
+  } else {
+    if (magic.pictures.flat().length > 15) throw new Error('too many pictures');
+    Object.assign(fields, { m: encodeMagic() }, photoFields());
+  }
+  const card = await cardJPEG().catch(() => null);
+  if (card) fields.card = card;
   const id = randomId();
-  await createDoc('shares', id, { k: app.designKey, m: encodeMagic(), ...photoFields() });
-  photoShares.set(sig, id);
-  track('photo_share', { design: app.designKey });
+  await createDoc('shares', id, fields);
+  saved.set(sig, id);
+  if (hasPhotos()) track('photo_share', { design: app.designKey });
   syncURL();
   return id;
 }
-/** Opens a shared magic flexagon with photos: its pictures, colours and photos. */
-async function loadPhotoShare(id) {
+/** Opens a saved magic flexagon (a /x/ link forwards to ?design=<key>&p=<id>): pictures, colours, photos. */
+async function loadShare(id) {
   try {
     const doc = /^[A-Za-z0-9]{16,32}$/.test(id) ? await getDoc('shares', id) : null;
     if (!doc || doc.k !== app.designKey) throw new Error('missing');
@@ -993,10 +1022,10 @@ async function loadPhotoShare(id) {
     });
     await Promise.all(jobs);
     setupMagic(app.design, { ...m, photos });
-    photoShares.set(photoSignature(), id);
+    saved.set(shareSignature(), id);
     syncURL();
   } catch {
-    toast('The photos in this link could not be found, so this shows the plain magic flexagon.');
+    toast('The pictures in this link could not be found, so this shows the plain magic flexagon.');
   }
 }
 let toastTimer = 0;
@@ -1018,41 +1047,35 @@ function linkToast(url, note) {
   const sh = t.querySelector('[data-act=share]');
   if (sh) sh.onclick = () => navigator.share({ title: `${plainName(app.design)} · Flexagon Lab`, url }).catch(() => {});
 }
-async function sharePhotos() {
-  toast('Saving your photos for the link…', 30000);
-  const urlP = photoShare().then(() => shareURL());
-  const failed = () => toast('The photos could not be saved, so no link was made. Check your connection and press Share again.');
+const shareTitle = () => `${plainName(app.design)} · Flexagon Lab`;
+/** Shares the link: the system share sheet on phones, the clipboard elsewhere. url may be a promise. */
+async function shareLink(urlP, done, failed) {
   if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
     let url;
     try { url = await urlP; } catch { failed(); return; }
-    try { await navigator.share({ title: `${plainName(app.design)} · Flexagon Lab`, url }); $('toast').hidden = true; }
+    try { await navigator.share({ title: shareTitle(), url }); $('toast').hidden = true; }
     catch (e) { if (e.name === 'AbortError') $('toast').hidden = true; else linkToast(url, 'Your link is ready.'); }
     return;
   }
   try {
     // hand the clipboard a promise now, while the click still counts as the person's
-    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': urlP.then((u) => new Blob([u], { type: 'text/plain' })) })]);
+    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': Promise.resolve(urlP).then((u) => new Blob([u], { type: 'text/plain' })) })]);
     else await navigator.clipboard.writeText(await urlP);
-    toast('Link copied, photos included. Anyone with the link can see your pictures.');
+    toast(done);
   } catch {
-    try { linkToast(await urlP, 'Your link is ready, photos included.'); } catch { failed(); }
+    try { linkToast(await urlP, 'Your link is ready.'); } catch { failed(); }
   }
 }
-$('share').onclick = async () => {
-  if (hasPhotos()) { sharePhotos(); return; }
-  const url = shareURL();
-  // phones: the system share sheet; elsewhere: copy the link
-  if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: `${plainName(app.design)} · Flexagon Lab`, url }); }
-    catch (e) { if (e.name !== 'AbortError') linkToast(url, 'Your link:'); }
-    return;
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-    toast(`Link copied. Anyone who opens it sees ${esc(app.designKey === 'generated' ? 'this design' : app.design.magic && magic.edited ? 'your pictures' : plainName(app.design))}.`);
-  } catch {
-    linkToast(url, 'Copy this link:');
-  }
+$('share').onclick = () => {
+  const what = app.designKey === 'generated' ? 'this design' : isMagicEdit() ? 'your pictures' : plainName(app.design);
+  if (!needsSave()) { shareLink(shareURL(), `Link copied. Anyone who opens it sees ${esc(what)}.`); return; }
+  const photos = hasPhotos();
+  if (!savedId()) toast(photos ? 'Saving your photos for the link…' : 'Making your link…', 30000);
+  const fallback = photos ? null : shareURL(); // without a saved preview, the older kind of link still works
+  const urlP = saveShare().then(() => shareURL(), (e) => { if (fallback) return fallback; throw e; });
+  shareLink(urlP,
+    photos ? 'Link copied, photos included. Anyone with the link can see your pictures.' : `Link copied. Anyone who opens it sees ${esc(what)}.`,
+    () => toast('The photos could not be saved, so no link was made. Check your connection and press Share again.'));
 };
 $('generate').onclick = () => {
   const res = generateDesign({ shape: $('shape').value, leaves: +$('leaves').value, seed: +$('seed').value });
@@ -1185,7 +1208,7 @@ if (sharedFolded?.state) {
   app.designKey = startPreset;
   loadDesign(PRESETS[startPreset](), designEntries.get(startPreset)?.folded);
   if (app.design.magic && params.has('m')) { const m = decodeMagic(params.get('m')); if (m) setupMagic(app.design, m); }
-  if (app.design.magic && magic.painter && params.has('p')) arrival = loadPhotoShare(params.get('p'));
+  if (app.design.magic && magic.painter && params.has('p')) arrival = loadShare(params.get('p'));
   if (shared) setTimeout(() => toast(esc(shared.error || 'The design in this link does not fold into a flexagon.')), 300);
 }
 // Arrive already flexing: the tour is the best introduction. ?fold starts on the flat strip instead,

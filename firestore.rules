@@ -13,18 +13,20 @@ service cloud.firestore {
         && request.resource.data.s is string && request.resource.data.s.size() <= 16
         && request.resource.data.t == request.time;
     }
-    // Shared magic flexagons with photos: anyone may add one (small JPEG copies of up to 15
-    // photos, plus the design's code) or open one whose random id they have from a link.
-    // Nobody can list them, so a share is only reachable through its link; none can be changed.
+    // Shared designs: anyone may add one (the design's code, its preview card, and small JPEG
+    // copies of up to 15 photos) or open one whose random id they have from a link. Nobody can
+    // list them, so a share is only reachable through its link; none can be changed.
     function okPhoto(d, k) {
       return !(k in d) || (d[k] is string && d[k].size() <= 90000);
     }
     match /shares/{id} {
       allow get: if true;
       allow create: if id.size() >= 16 && id.size() <= 32
-        && request.resource.data.keys().hasOnly(['k', 'm', 't', 'p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13', 'p14'])
+        && request.resource.data.keys().hasOnly(['k', 'm', 'g', 'card', 't', 'p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13', 'p14'])
         && request.resource.data.k is string && request.resource.data.k.size() <= 24
-        && request.resource.data.m is string && request.resource.data.m.size() <= 4000
+        && (!('m' in request.resource.data) || (request.resource.data.m is string && request.resource.data.m.size() <= 4000))
+        && (!('g' in request.resource.data) || (request.resource.data.g is string && request.resource.data.g.size() <= 4000))
+        && (!('card' in request.resource.data) || (request.resource.data.card is string && request.resource.data.card.size() <= 200000))
         && request.resource.data.t == request.time
         && okPhoto(request.resource.data, 'p0') && okPhoto(request.resource.data, 'p1') && okPhoto(request.resource.data, 'p2') && okPhoto(request.resource.data, 'p3') && okPhoto(request.resource.data, 'p4') && okPhoto(request.resource.data, 'p5') && okPhoto(request.resource.data, 'p6') && okPhoto(request.resource.data, 'p7') && okPhoto(request.resource.data, 'p8') && okPhoto(request.resource.data, 'p9') && okPhoto(request.resource.data, 'p10') && okPhoto(request.resource.data, 'p11') && okPhoto(request.resource.data, 'p12') && okPhoto(request.resource.data, 'p13') && okPhoto(request.resource.data, 'p14');
     }
