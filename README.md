@@ -106,14 +106,19 @@ two-page book and reopens it around the squares' far corners.
 ## Sharing and link previews
 
 The Share button copies a link to whatever is on screen (on phones it opens the share sheet).
-Presets link to `d/<preset>/`; designs from the lab link to `s/?g=<code>`, where the code is the
-design's recipe (paper shape, one period of strip choices, fold steps; see `src/core/share.js`),
-so the strip is rebuilt exactly on the other end.
+An unchanged preset links to `d/<preset>/`, a small HTML page naming that preset's 1200 × 630 card
+(`web/public/og/`) that forwards to the app; crawlers read Open Graph tags without running
+JavaScript, so every shareable URL has to carry its own.
 
-Those two kinds of page exist so link previews work on a static host: crawlers read Open Graph
-tags without running JavaScript, so every shareable URL is its own small HTML file naming its own
-1200 × 630 card, and it forwards visitors to the app. Lab designs all share one card (`og/lab.jpg`),
-since a static host cannot draw a card per design.
+A design from the lab, or a magic flexagon with your pictures, is saved when you press Share: one
+Firestore document in `shares/` with its code (for lab designs the recipe from `src/core/share.js`:
+paper shape, one period of strip choices, fold steps, so the strip is rebuilt exactly), a preview
+card drawn in the sharer's browser by `web/card.js`, and any photos. The link is `/x/<id>`, a random
+20-character id. Firebase Hosting sends `/x/**` to the `share` Cloud Function (`functions/`), which
+answers with a page whose preview tags describe that design and point at `/x/<id>.jpg`, its card,
+then forwards to the app. If saving fails (and there are no photos), Share falls back to the older
+links that carry everything in the address (`s/?g=<code>`, `d/magic/?m=<code>`), which still work
+and preview with a generic card (`og/lab.jpg`, `og/magic.jpg`).
 
 To redraw the cards after changing a preset:
 
@@ -134,7 +139,8 @@ browser as you type, plays the trick on the model ("Show the trick"), prints the
 true size with its fold marks, and shares it by link. Emoji and words travel in the link itself
 (`?m=`). A design with photos is saved when you press Share, as one Firestore document in
 `shares/` holding the code and 320-pixel JPEG copies of the photos, and the link names it by a
-random 20-character id (`?p=`). Photos never leave the device until Share is pressed.
+random 20-character id (`/x/<id>`, which opens `?design=magic&p=<id>`). Photos never leave the
+device until Share is pressed.
 
 How it works: between two appearances of a face, each of its leaves turns so a different corner
 sits at the centre. `src/core/magic.js` follows a flex sequence and records which corner of each
@@ -143,8 +149,8 @@ picture onto those corner regions with an affine map from the viewer's frame to 
 
 ## Hosting and usage stats
 
-The site is on Firebase Hosting (project `flexagon-lab`): `npm run deploy` tests, builds and
-deploys (hosting and `firestore.rules`). The script names `--project flexagon-lab` on purpose:
+The site is on Firebase (project `flexagon-lab`, Blaze plan with a $5 budget alert): `npm run deploy`
+tests, builds and deploys hosting, `firestore.rules` and the `share` function. The script names `--project flexagon-lab` on purpose:
 the Firebase CLI on this machine has another project saved as the default for `~/Developer`, and
 that default beats `.firebaserc`. The old GitHub Pages address still builds from `main` and forwards every path (with its
 query) to the same path on https://flexagon-lab.web.app, so old links and their previews keep
