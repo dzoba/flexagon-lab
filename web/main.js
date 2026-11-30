@@ -388,17 +388,25 @@ function tourStep() {
   if (!app.tour || app.mode !== 'flat') { app.tour = false; refreshUI(); return; }
   const { list } = flexOptions(app.state);
   if (!list.length) { app.tour = false; refreshUI(); return; }
-  // prefer flexes to states we have visited least
+  // prefer moves to views we have seen least. A view is a state with one side up: pinching from
+  // the front or from behind keeps the same side up, so the tour also turns the flexagon over,
+  // or half of every state (and on a magic flexagon half the pictures) would never come up
   app.visits = app.visits || new Map();
-  const score = (c) => app.visits.get(stateKey(c.side === 'front' ? c.o.next : turnOver(c.o.next))) || 0;
-  list.sort((a, b) => score(a) - score(b) + (Math.random() - 0.5) * 0.5);
-  const c = list[0];
-  doPinch(c, () => {
-    const k = stateKey(app.state);
-    app.visits.set(k, (app.visits.get(k) || 0) + 1);
+  app.views = app.views || new Map();
+  const after = (c) => (c.side === 'front' ? c.o.next : turnOver(c.o.next));
+  const seen = (S) => app.views.get(stateKey(S, false)) || 0;
+  const moves = list.map((c) => ({ c, score: seen(after(c)) }));
+  moves.push({ turn: true, score: seen(turnOver(app.state)) + 0.25 }); // a pinch wins a tie
+  for (const m of moves) m.score += (Math.random() - 0.5) * 0.5;
+  moves.sort((a, b) => a.score - b.score);
+  const done = () => {
+    app.visits.set(stateKey(app.state), (app.visits.get(stateKey(app.state)) || 0) + 1);
+    app.views.set(stateKey(app.state, false), seen(app.state) + 1);
     refreshUI(); // the caption counts visits, which were just updated
     setTimeout(tourStep, 350 / app.speed);
-  });
+  };
+  if (moves[0].turn) doTurnOver(done);
+  else doPinch(moves[0].c, done);
 }
 
 // ---------- UI ----------
@@ -646,7 +654,7 @@ $('rotate').onclick = () => doRotate();
 $('tour').onclick = () => {
   if (app.trickCaption) stopTrick();
   app.tour = !app.tour;
-  if (app.tour) app.visits = new Map(app.state ? [[stateKey(app.state), 1]] : []);
+  if (app.tour) { app.visits = new Map(app.state ? [[stateKey(app.state), 1]] : []); app.views = new Map(app.state ? [[stateKey(app.state, false), 1]] : []); }
   if (app.tour && app.mode !== 'flat') skipToFlexagon();
   refreshUI();
   if (app.tour) tourStep();
@@ -1216,7 +1224,7 @@ if (sharedFolded?.state) {
 const autoTour = params.has('tour') || (!params.has('fold') && !params.has('skip') && !reduceMotion);
 if (!params.has('fold')) skipToFlexagon();
 if (autoTour && app.state && app.design.magic && magic.painter && !params.has('tour')) arrival.then(() => setTimeout(playTrick, 300)); // magic links open on the trick
-else if (autoTour && app.state) { app.tour = true; app.visits = new Map([[stateKey(app.state), 1]]); refreshUI(); setTimeout(tourStep, 300); }
+else if (autoTour && app.state) { app.tour = true; app.visits = new Map([[stateKey(app.state), 1]]); app.views = new Map([[stateKey(app.state, false), 1]]); refreshUI(); setTimeout(tourStep, 300); }
 requestAnimationFrame(frame);
 window.__app = app; // for debugging from the console
 window.__svgFor = svgFor;
