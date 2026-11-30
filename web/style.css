@@ -130,15 +130,8 @@ button.on { background: var(--mat); border-color: var(--mat); color: white; }
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15), 0 8px 22px rgba(0, 0, 0, 0.28);
 }
 .mapHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.mapHead h2 { margin: 0; font-size: var(--t-m); }
+.mapHead h2 { margin: 0; font-size: var(--t-m); cursor: pointer; }
 .mapHead button { background: none; border: none; padding: 2px 4px; color: var(--pencil); text-decoration: underline; text-decoration-color: #c9cdc6; text-underline-offset: 3px; }
-#mapBody /* the four steps: a numbered circle per step; the step you are on is filled in */
-h2 .num {
-  display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px; vertical-align: 1px;
-  border-radius: 50%; border: 1.5px solid var(--graphite);
-  font-family: var(--serif); font-size: 15px; font-weight: 700; line-height: 1;
-}
-.step.current h2 .num { background: var(--mat); border-color: var(--mat); color: var(--paper); }
 .note { font-size: var(--t-xs); margin-top: 6px; }
 #mapCard.collapsed #mapBody { display: none; }
 #graph { width: 100%; height: 220px; display: block; margin-top: 6px; }
@@ -146,13 +139,6 @@ h2 .num {
 #peek { position: fixed; right: auto; width: 230px; z-index: 5; pointer-events: none; padding: 10px 12px; }
 #peek[hidden] { display: none; }
 #peekGraph { width: 100%; height: 190px; display: block; }
-#peek /* the four steps: a numbered circle per step; the step you are on is filled in */
-h2 .num {
-  display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px; vertical-align: 1px;
-  border-radius: 50%; border: 1.5px solid var(--graphite);
-  font-family: var(--serif); font-size: 15px; font-weight: 700; line-height: 1;
-}
-.step.current h2 .num { background: var(--mat); border-color: var(--mat); color: var(--paper); }
 .note { font-size: var(--t-xs); margin: 4px 0 0; }
 
 /* the tour: the app's best trick, so it sits on the mat as the main action */
@@ -225,7 +211,11 @@ h2 .num {
   #graph { height: 150px; }
   #mapCard.collapsed { width: auto; }
   #mapCard.collapsed .mapHead { gap: 14px; }
-  #mapCard:not(.collapsed) { bottom: 66px; } /* open: sit above the tour button */
+  /* open: sit between the tour button and the share button, scrolling if the mat is short, so
+     the Hide button at its top never ends up under Share or off the top of the mat */
+  #mapCard:not(.collapsed) { bottom: 66px; max-height: calc(100% - 66px - 60px); overflow-y: auto; overscroll-behavior: contain; }
+  .mapHead { position: sticky; top: -8px; background: var(--paper); margin: -8px 0 0; padding-top: 8px; }
+  .mapHead button { padding: 6px 8px; margin: -6px -8px; } /* a bigger target for a thumb */
   .matActions { display: contents; } /* phones: the buttons place themselves on the mat */
   .tourBtn { position: absolute; z-index: 2; left: 12px; bottom: 12px; font-size: 16px; padding: 11px 16px 11px 14px; gap: 10px; }
   .shareBtn { position: absolute; z-index: 2; top: 10px; right: 12px; font-size: 15px; padding: 9px 14px; }

@@ -665,6 +665,7 @@ $('mapToggle').onclick = () => {
   $('mapToggle').textContent = collapsed ? 'Show' : 'Hide';
   $('mapToggle').setAttribute('aria-expanded', String(!collapsed));
 };
+$('h-map').onclick = () => $('mapToggle').click(); // the heading folds it too: an easier target on a phone
 if (window.matchMedia('(max-width: 820px)').matches) $('mapToggle').click(); // small screens: start folded away
 $('uneven').onchange = (e) => {
   app.uneven = e.target.checked;
