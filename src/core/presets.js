@@ -75,9 +75,9 @@ export const twoway12 = found(twoway12Data, 'Two-way pinch test (12 triangles)',
   '12 triangles, 4 faces. The first pinch can open at two depths; fold one to find out whether paper allows both.');
 
 /**
- * Magic trihexaflexagon: the classic 9-triangle trihexaflexagon with pictures painted by
- * scripts/magic-paint.py so every face shows a different picture the second time it comes round
- * (frown -> smile, NO -> YES, moon -> sun). The textures live in web/public/magic/.
+ * Magic trihexaflexagon: the classic 9-triangle trihexaflexagon, painted in the browser
+ * (web/magic-paint.js) so every face shows a different picture the second time it comes round
+ * (by default caterpillar -> butterfly, NO -> YES, moon -> sun).
  */
 export const magic = () => ({
   ...trihexaflexagon(),

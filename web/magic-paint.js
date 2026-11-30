@@ -12,9 +12,9 @@ const DISC = 0.5; // what shows at the centre: the six centre kites reach about 
 
 /** Default pictures: one list per face, in the order the faces come up. */
 export const MAGIC_DEFAULTS = {
-  magic: [['🙁', '🙂'], ['NO', 'YES'], ['🌙', '☀️']],
+  magic: [['🐛', '🦋'], ['NO', 'YES'], ['🌙', '☀️']],
   // faces with three pictures come back to earlier ones along the way, so these are sets, not stories
-  magic6: [['🐶', '🐱', '🐰'], ['♠️', '♥️', '♦️'], ['🙁', '🙂'], ['🍎', '🍌', '🍇'], ['NO', 'YES'], ['🌙', '☀️']],
+  magic6: [['🐶', '🐱', '🐰'], ['♠️', '♥️', '♦️'], ['🐛', '🦋'], ['🍎', '🍌', '🍇'], ['NO', 'YES'], ['🌙', '☀️']],
 };
 
 const isEmoji = (s) => /\p{Extended_Pictographic}/u.test(s);
