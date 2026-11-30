@@ -131,8 +131,10 @@ npm run share-pages                           # rewrites web/public/d/* and web/
 trihexaflexagon takes two pictures, and the magic hexahexaflexagon takes fifteen across its six
 faces. A picture is an emoji, a word or two, both, or a photo. The site repaints the strip in the
 browser as you type, plays the trick on the model ("Show the trick"), prints the painted strip at
-true size with its fold marks, and shares the emoji and words in the link (`?m=`; photos stay on
-the device).
+true size with its fold marks, and shares it by link. Emoji and words travel in the link itself
+(`?m=`). A design with photos is saved when you press Share, as one Firestore document in
+`shares/` holding the code and 320-pixel JPEG copies of the photos, and the link names it by a
+random 20-character id (`?p=`). Photos never leave the device until Share is pressed.
 
 How it works: between two appearances of a face, each of its leaves turns so a different corner
 sits at the centre. `src/core/magic.js` follows a flex sequence and records which corner of each
@@ -142,12 +144,16 @@ picture onto those corner regions with an affine map from the viewer's frame to 
 ## Hosting and usage stats
 
 The site is on Firebase Hosting (project `flexagon-lab`): `npm run deploy` tests, builds and
-deploys. The old GitHub Pages address still builds from `main` and forwards every path (with its
+deploys (hosting and `firestore.rules`). The script names `--project flexagon-lab` on purpose:
+the Firebase CLI on this machine has another project saved as the default for `~/Developer`, and
+that default beats `.firebaserc`. The old GitHub Pages address still builds from `main` and forwards every path (with its
 query) to the same path on https://flexagon-lab.web.app, so old links and their previews keep
 working.
 
 The site records a few usage events in Firestore (`web/analytics.js`): page arrivals and clicks on
 the main buttons, with the design shown. No cookies, nothing stored on the device, nothing personal,
 and nothing at all when the browser sends Do Not Track or Global Privacy Control. `firestore.rules`
-lets the web add events and nothing else. Read them with `npm run stats` (or `npm run stats -- 30`
+lets the web add events, add a photo share or open one by its id, and nothing else: nobody can
+list, change or delete anything from the web. To take a photo share down, delete its document
+(the id after `?p=`) under `shares` in the Firestore page of the Firebase console. Read them with `npm run stats` (or `npm run stats -- 30`
 for 30 days), which uses your own gcloud login.

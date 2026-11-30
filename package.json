@@ -9,7 +9,7 @@
     "test": "node --test test/*.test.js",
     "nets": "node scripts/export-nets.mjs",
     "share-pages": "node scripts/share-pages.mjs",
-    "deploy": "npm test && vite build && firebase deploy --only hosting",
+    "deploy": "npm test && vite build && firebase deploy --project flexagon-lab --only hosting,firestore:rules",
     "stats": "node scripts/stats.mjs"
   },
   "dependencies": {

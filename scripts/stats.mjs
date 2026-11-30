@@ -64,7 +64,7 @@ const did = (name) => new Set(ev.filter((e) => e.name === name).map((e) => e.s))
 const pct = (n) => (visits.length ? `${Math.round((100 * n) / visits.length)}%` : '-');
 table('Visits that…', [
   ['opened the magic maker', did('magic_open')], ['edited a magic picture', did('magic_edit')], ['added a photo', did('magic_photo')],
-  ['played the trick', did('trick')], ['printed', did('print')], ['shared', did('share')], ['searched the lab', did('lab_search')],
+  ['played the trick', did('trick')], ['printed', did('print')], ['shared', did('share')], ['shared photos', did('photo_share')], ['searched the lab', did('lab_search')],
   ['pinched by hand', did('pinch')], ['picked another design', did('design')],
 ].map(([k, n]) => [`${k}`, `${n} (${pct(n)})`]));
 table('Designs picked', count(ev.filter((e) => e.name === 'design'), 'design'));

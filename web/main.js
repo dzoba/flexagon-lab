@@ -16,6 +16,7 @@ import { encodeDesign, decodeDesign } from '../src/core/share.js';
 import { trickScript } from '../src/core/magic.js';
 import { magicPainter, MAGIC_DEFAULTS, drawPicture } from './magic-paint.js';
 import { track, watchClicks } from './analytics.js';
+import { createDoc, getDoc, randomId } from './cloud.js';
 
 // card-stock colours, chosen to stand out against the green mat (no greens or teals)
 const PALETTE = ['#e4572e', '#2b3a67', '#f2a922', '#7fb2d6', '#f28482', '#8e5572', '#f4e285', '#b8a1d9', '#b5562b', '#3d5a99', '#f6c6c1', '#c99a2e', '#5c6b7a', '#f7a072', '#a05c7b', '#d6e5ee'];
@@ -699,7 +700,7 @@ function setupMagic(design, fromLink = null) {
     magic.pictures = stored.pictures; magic.colours = stored.colours;
   } else {
     const defaults = MAGIC_DEFAULTS[key] || [];
-    magic.pictures = painter.faces.map((n, fi) => Array.from({ length: n }, (_, pi) => ({ text: fromLink?.p?.[fi]?.[pi] ?? defaults[fi]?.[pi] ?? '', photo: null })));
+    magic.pictures = painter.faces.map((n, fi) => Array.from({ length: n }, (_, pi) => ({ text: fromLink?.p?.[fi]?.[pi] ?? defaults[fi]?.[pi] ?? '', photo: fromLink?.photos?.[`${fi}-${pi}`] ?? null })));
     magic.colours = painter.slots.faces.map((f, fi) => (/^#[0-9a-f]{6}$/i.test(fromLink?.c?.[fi] || '') ? fromLink.c[fi] : PALETTE[f.colour % PALETTE.length]));
     magicStore.set(key, { pictures: magic.pictures, colours: magic.colours });
   }
@@ -769,7 +770,13 @@ function buildMagicEditor() {
         const f = file.files[0];
         if (!f) return;
         const img = new Image();
-        img.onload = () => { track('magic_photo', { design: app.designKey }); spec.photo = img; btn.textContent = 'Remove photo'; text.disabled = true; magic.edited = true; repaintSoon(); updatePhotoNote(); };
+        img.onload = () => {
+          URL.revokeObjectURL(img.src);
+          track('magic_photo', { design: app.designKey });
+          spec.photo = squarePhoto(img);
+          btn.textContent = 'Remove photo'; text.disabled = true; magic.edited = true; repaintSoon(); updatePhotoNote();
+        };
+        img.onerror = () => toast('That file could not be read as a picture. Try a JPEG or PNG.');
         img.src = URL.createObjectURL(f);
       };
       div.appendChild(row);
@@ -778,6 +785,21 @@ function buildMagicEditor() {
   });
   updatePhotoNote();
 }
+// A photo fills the disc in the middle of its picture, about 310 pixels across, so it is kept as a
+// 320-pixel square crop: it looks the same, and a shared link can carry small copies of it.
+const PHOTO_PX = 320;
+let photoSerial = 0;
+function squarePhoto(img) {
+  const c = document.createElement('canvas');
+  c.width = c.height = PHOTO_PX;
+  const g = c.getContext('2d');
+  const s = Math.max(PHOTO_PX / img.width, PHOTO_PX / img.height);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, PHOTO_PX, PHOTO_PX);
+  g.drawImage(img, (PHOTO_PX - img.width * s) / 2, (PHOTO_PX - img.height * s) / 2, img.width * s, img.height * s);
+  c.dataset.serial = String(++photoSerial);
+  return c;
+}
+const hasPhotos = () => !!(app.design.magic && magic.edited && magic.key === app.designKey && magic.pictures?.some((l) => l.some((sp) => sp.photo)));
 function updatePhotoNote() {
   const any = magic.pictures?.some((l) => l.some((s) => s.photo));
   $('magicPhotoNote').hidden = !any;
@@ -850,7 +872,7 @@ $('magicCta').onclick = () => {
   skipToFlexagon();
   $('magicMaker').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 };
-/** Pictures and colours as a URL-safe code (photos stay on this device). */
+/** Pictures and colours as a URL-safe code. Photos go up separately, when you share (see photoShare). */
 function encodeMagic() {
   const json = JSON.stringify({ c: magic.colours, p: magic.pictures.map((l) => l.map((sp) => (sp.photo ? '' : sp.text))) });
   return btoa(String.fromCharCode(...new TextEncoder().encode(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -896,6 +918,7 @@ async function printMagic() {
 // designs carry their recipe in a share code (s/?g=...). Both pages forward to the app.
 function shareURL() {
   const base = new URL('./', location.href);
+  if (hasPhotos() && photoShareId()) return new URL(`d/${app.designKey}/?p=${photoShareId()}`, base).href;
   if (app.design.magic && magic.edited) return new URL(`d/${app.designKey}/?m=${encodeMagic()}`, base).href;
   if (app.designKey !== 'generated') return new URL(`d/${app.designKey}/`, base).href;
   const code = encodeDesign(app.design);
@@ -906,30 +929,129 @@ function syncURL() {
   const u = new URL(location.href);
   const code = app.designKey === 'generated' ? encodeDesign(app.design) : null;
   u.search = app.designKey !== 'generated' ? `?design=${app.designKey}` : code ? `?g=${encodeURIComponent(code)}` : '';
-  if (app.design.magic && magic.edited && magic.key === app.designKey) u.search += `&m=${encodeMagic()}`;
+  if (hasPhotos() && photoShareId()) u.search += `&p=${photoShareId()}`;
+  else if (app.design.magic && magic.edited && magic.key === app.designKey) u.search += `&m=${encodeMagic()}`;
   history.replaceState(null, '', u);
 }
+
+// ---------- sharing photos ----------
+// A magic flexagon with photos is saved, when you press Share, as one document holding its code
+// and small JPEG copies of the photos (re-encoded, so no camera details go with them). The link
+// names that document by a random id. Nothing uploads until you share.
+const photoShares = new Map(); // what was shared -> document id, so sharing again reuses the link
+const photoSignature = () => `${app.designKey}|${encodeMagic()}|${magic.pictures.flat().map((sp) => sp.photo?.dataset.serial || '').join(',')}`;
+const photoShareId = () => photoShares.get(photoSignature()) || null;
+function photoFields() {
+  const flat = magic.pictures.flat();
+  for (const q of [0.85, 0.72, 0.6, 0.45, 0.3]) {
+    const fields = {};
+    let total = 0, ok = true;
+    flat.forEach((sp, i) => {
+      if (!sp.photo) return;
+      const d = sp.photo.toDataURL('image/jpeg', q);
+      if (d.length > 88000) ok = false;
+      fields[`p${i}`] = d;
+      total += d.length;
+    });
+    if (ok && total < 900000) return fields;
+  }
+  throw new Error('photos too large');
+}
+async function photoShare() {
+  const sig = photoSignature();
+  if (photoShares.has(sig)) return photoShares.get(sig);
+  if (magic.pictures.flat().length > 15) throw new Error('too many pictures');
+  const id = randomId();
+  await createDoc('shares', id, { k: app.designKey, m: encodeMagic(), ...photoFields() });
+  photoShares.set(sig, id);
+  track('photo_share', { design: app.designKey });
+  syncURL();
+  return id;
+}
+/** Opens a shared magic flexagon with photos: its pictures, colours and photos. */
+async function loadPhotoShare(id) {
+  try {
+    const doc = /^[A-Za-z0-9]{16,32}$/.test(id) ? await getDoc('shares', id) : null;
+    if (!doc || doc.k !== app.designKey) throw new Error('missing');
+    const m = decodeMagic(doc.m || '') || {};
+    const photos = {};
+    const sizes = magic.painter.faces;
+    let i = 0;
+    const jobs = [];
+    sizes.forEach((n, fi) => {
+      for (let pi = 0; pi < n; pi++, i++) {
+        const d = doc[`p${i}`];
+        if (!d || !d.startsWith('data:image/jpeg;base64,')) continue;
+        const key = `${fi}-${pi}`;
+        jobs.push(new Promise((res) => {
+          const img = new Image();
+          img.onload = () => { photos[key] = squarePhoto(img); res(); };
+          img.onerror = () => res();
+          img.src = d;
+        }));
+      }
+    });
+    await Promise.all(jobs);
+    setupMagic(app.design, { ...m, photos });
+    photoShares.set(photoSignature(), id);
+    syncURL();
+  } catch {
+    toast('The photos in this link could not be found, so this shows the plain magic flexagon.');
+  }
+}
 let toastTimer = 0;
-function toast(html) {
+function toast(html, ms = 4000) {
   const t = $('toast');
   t.innerHTML = html;
   t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 4000);
+  toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+  return t;
+}
+function linkToast(url, note) {
+  const t = toast(`${note} <input readonly value="${esc(url)}" /> <button type="button" data-act="copy">Copy</button>${navigator.share ? ' <button type="button" data-act="share">Share</button>' : ''}`, 20000);
+  const input = t.querySelector('input');
+  input.onfocus = () => input.select();
+  t.querySelector('[data-act=copy]').onclick = async () => {
+    try { await navigator.clipboard.writeText(url); toast('Link copied.'); } catch { input.focus(); }
+  };
+  const sh = t.querySelector('[data-act=share]');
+  if (sh) sh.onclick = () => navigator.share({ title: `${plainName(app.design)} · Flexagon Lab`, url }).catch(() => {});
+}
+async function sharePhotos() {
+  toast('Saving your photos for the link…', 30000);
+  const urlP = photoShare().then(() => shareURL());
+  const failed = () => toast('The photos could not be saved, so no link was made. Check your connection and press Share again.');
+  if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+    let url;
+    try { url = await urlP; } catch { failed(); return; }
+    try { await navigator.share({ title: `${plainName(app.design)} · Flexagon Lab`, url }); $('toast').hidden = true; }
+    catch (e) { if (e.name === 'AbortError') $('toast').hidden = true; else linkToast(url, 'Your link is ready.'); }
+    return;
+  }
+  try {
+    // hand the clipboard a promise now, while the click still counts as the person's
+    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': urlP.then((u) => new Blob([u], { type: 'text/plain' })) })]);
+    else await navigator.clipboard.writeText(await urlP);
+    toast('Link copied, photos included. Anyone with the link can see your pictures.');
+  } catch {
+    try { linkToast(await urlP, 'Your link is ready, photos included.'); } catch { failed(); }
+  }
 }
 $('share').onclick = async () => {
+  if (hasPhotos()) { sharePhotos(); return; }
   const url = shareURL();
   // phones: the system share sheet; elsewhere: copy the link
   if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ title: `${plainName(app.design)} · Flexagon Lab`, url }); } catch { /* closed the sheet */ }
+    try { await navigator.share({ title: `${plainName(app.design)} · Flexagon Lab`, url }); }
+    catch (e) { if (e.name !== 'AbortError') linkToast(url, 'Your link:'); }
     return;
   }
   try {
     await navigator.clipboard.writeText(url);
-    const photos = app.design.magic && magic.pictures?.some((l) => l.some((sp) => sp.photo));
-    toast(`Link copied. Anyone who opens it sees ${esc(app.designKey === 'generated' ? 'this design' : app.design.magic && magic.edited ? 'your pictures' : plainName(app.design))}.${photos ? ' Photos are not in the link; they stay on this device.' : ''}`);
+    toast(`Link copied. Anyone who opens it sees ${esc(app.designKey === 'generated' ? 'this design' : app.design.magic && magic.edited ? 'your pictures' : plainName(app.design))}.`);
   } catch {
-    toast(`Copy this link: <input readonly value="${esc(url)}" onfocus="this.select()" />`);
+    linkToast(url, 'Copy this link:');
   }
 };
 $('generate').onclick = () => {
@@ -1053,6 +1175,7 @@ function frame(now) {
 const params = new URLSearchParams(location.search);
 const startPreset = PRESETS[params.get('design')] ? params.get('design') : 'hexahexaflexagon';
 const shared = params.has('g') ? decodeDesign(params.get('g')) : null;
+let arrival = Promise.resolve(); // a photo link finishes loading its photos before the trick plays
 const sharedFolded = shared?.design ? foldDesign(shared.design) : null;
 if (sharedFolded?.state) {
   addDesign('generated', () => shared.design, 'Shared design', sharedFolded);
@@ -1062,13 +1185,14 @@ if (sharedFolded?.state) {
   app.designKey = startPreset;
   loadDesign(PRESETS[startPreset](), designEntries.get(startPreset)?.folded);
   if (app.design.magic && params.has('m')) { const m = decodeMagic(params.get('m')); if (m) setupMagic(app.design, m); }
+  if (app.design.magic && magic.painter && params.has('p')) arrival = loadPhotoShare(params.get('p'));
   if (shared) setTimeout(() => toast(esc(shared.error || 'The design in this link does not fold into a flexagon.')), 300);
 }
 // Arrive already flexing: the tour is the best introduction. ?fold starts on the flat strip instead,
 // ?skip on the still flexagon; reduced motion starts still too.
 const autoTour = params.has('tour') || (!params.has('fold') && !params.has('skip') && !reduceMotion);
 if (!params.has('fold')) skipToFlexagon();
-if (autoTour && app.state && app.design.magic && magic.painter && !params.has('tour')) setTimeout(playTrick, 300); // magic links open on the trick
+if (autoTour && app.state && app.design.magic && magic.painter && !params.has('tour')) arrival.then(() => setTimeout(playTrick, 300)); // magic links open on the trick
 else if (autoTour && app.state) { app.tour = true; app.visits = new Map([[stateKey(app.state), 1]]); refreshUI(); setTimeout(tourStep, 300); }
 requestAnimationFrame(frame);
 window.__app = app; // for debugging from the console
@@ -1077,6 +1201,6 @@ window.__magic = magic;
 watchClicks(() => app.designKey);
 track('arrive', {
   design: app.designKey,
-  via: params.has('g') ? 'lab link' : params.has('m') ? 'magic link' : /\/d\//.test(document.referrer) || params.has('design') ? 'design link' : 'direct',
+  via: params.has('g') ? 'lab link' : params.has('p') ? 'photo link' : params.has('m') ? 'magic link' : /\/d\//.test(document.referrer) || params.has('design') ? 'design link' : 'direct',
   screen: window.matchMedia('(max-width: 820px)').matches ? 'phone' : 'wide',
 });
