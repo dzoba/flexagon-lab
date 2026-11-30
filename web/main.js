@@ -906,7 +906,7 @@ async function printMagic() {
   @media screen { .page { border-bottom: 1px dashed #bbb; padding: 10mm 0; } }
 </style></head><body>
 <div class="page"><img src="${out.front.toDataURL('image/jpeg', 0.92)}" alt="Front of the strip"><p>Front. Cut along the outline.</p></div>
-<div class="page"><img src="${mirrored.toDataURL('image/jpeg', 0.92)}" alt="Back of the strip"><p>Back. Print it on the reverse of the sheet, flipping on the long edge, or glue it back to back with the front.</p></div>
+<div class="page"><img src="${mirrored.toDataURL('image/jpeg', 0.92)}" alt="Back of the strip"><p>Back. Print it on the reverse of the sheet, flipping on the short edge, or glue it back to back with the front.</p></div>
 <div class="steps"><h2>${esc(plainName(app.design))}</h2><h3>Fold it</h3><ol style="list-style:none;padding:0">${steps}</ol><h3>The trick</h3><ol>${trick}</ol></div>
 <script>window.onload = () => setTimeout(() => window.print(), 300);<\/script>
 </body></html>`);

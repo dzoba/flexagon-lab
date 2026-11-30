@@ -27,7 +27,7 @@ ffmpeg -framerate 30 -i /tmp/frames/frame_%05d.png -c:v libx264 -crf 18 -pix_fmt
 
 In the viewer, **Print & export** prints the net (front, mirrored back, folding steps) or
 downloads front/back SVGs at any edge length. `npm run nets [edge-mm]` writes the same for every
-preset into `nets/`. Print the back on the reverse of the sheet, flipping on the long edge.
+preset into `nets/`. Print the back on the reverse of the sheet, flipping on the short edge: the pages are landscape and the back is mirrored left to right, so a long-edge flip would land it upside down.
 White circles are valley folds and black circles mountain folds (as seen on the front), numbered
 in folding order. White leaves on the back are sides that never show on any face.
 
