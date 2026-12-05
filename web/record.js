@@ -11,12 +11,15 @@ import { flatPositions, turnOver, stateKey } from '../src/core/flatstate.js';
 import { allPinches, pinchPose } from '../src/core/pinch.js';
 import { exploreStates } from '../src/core/explore.js';
 import { smoothstep, add3 } from '../src/core/geom.js';
+import { trickScript } from '../src/core/magic.js';
+import { magicPainter, MAGIC_DEFAULTS } from './magic-paint.js';
 
 const params = new URLSearchParams(location.search);
 const KEY = params.get('design') || 'hexagram';
 const SERVER = params.get('server') || 'http://localhost:5299';
 const PREVIEW = params.has('preview');
-const TOUR_ONLY = params.get('only') === 'tour'; // skip the strip, folds and glue
+const MAGIC = !!PRESETS[KEY]?.().magic; // magic designs play the trick with their default pictures
+const TOUR_ONLY = MAGIC || params.get('only') === 'tour'; // skip the strip, folds and glue
 const FPS = 30, SIZE = 1080, GAP = 0.012;
 const PALETTE = ['#e4572e', '#2b3a67', '#f2a922', '#7fb2d6', '#f28482', '#8e5572', '#f4e285', '#b8a1d9', '#b5562b', '#3d5a99', '#f6c6c1', '#c99a2e', '#5c6b7a', '#f7a072', '#a05c7b', '#d6e5ee'];
 const UNSEEN = '#eceee9', TAB = '#c9cdc6';
@@ -70,6 +73,26 @@ const leafObjs = design.net.map((P, i) => {
   scene.add(front, back, edge);
   return { front, back, edge, geo, eg, K };
 });
+// magic designs: paint the default pictures onto the net, and give each leaf texture coordinates
+// from where it sits on the flat net, as the viewer does (web/main.js setLeafTextures)
+const painter = MAGIC ? magicPainter(design) : null;
+if (painter) {
+  const pictures = painter.faces.map((n, fi) => Array.from({ length: n }, (_, pi) => ({ text: MAGIC_DEFAULTS[KEY]?.[fi]?.[pi] ?? '' })));
+  const colours = painter.slots.faces.map((f) => PALETTE[f.colour % PALETTE.length]);
+  painter.labels = pictures.map((l) => l.map((sp) => sp.text || 'a plain face'));
+  const out = painter.paint(pictures, colours, { ppu: 384 });
+  const mk = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const front = mk(out.front), back = mk(out.back);
+  const [x0, y0, x1, y1] = out.bounds;
+  design.net.forEach((P, i) => {
+    const o = leafObjs[i];
+    const uv = new Float32Array((o.K - 2) * 6);
+    for (let f = 0; f < o.K - 2; f++) [0, f + 1, f + 2].forEach((vi, k) => { uv[f * 6 + k * 2] = (P[vi][0] - x0) / (x1 - x0); uv[f * 6 + k * 2 + 1] = (P[vi][1] - y0) / (y1 - y0); });
+    o.geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (i === tab) return;
+    for (const [m, t] of [[o.front.material, front], [o.back.material, back]]) { m.map = t; m.color.set('#ffffff'); }
+  });
+}
 function applyPose(tris, hidden = new Set()) {
   leafObjs.forEach((o, i) => {
     const t = tris[i]; const vis = !!t && !hidden.has(i);
@@ -124,7 +147,42 @@ function findCycle() {
 const cycle = findCycle();
 let S = state0;
 let faceTour = 0;
-for (let lap = 0; lap < 2; lap++) {
+const turnShot = (dur, caption) => {
+  const from = flatPose(S);
+  shots.push({ dur, pose: (t) => applyPose(rotX(from, Math.PI * smoothstep(t)), TABSET), caption, cam: 'flat' });
+  S = turnOver(S);
+};
+const holdShot = (dur, caption) => { const rest = S; shots.push({ dur, pose: () => applyPose(flatPose(rest), TABSET), caption, cam: 'flat' }); };
+const pinchShot = (dur, caption, o) => {
+  const base = S;
+  shots.push({ dur, pose: (t) => { const { tris, offsets } = pinchPose(base, o, 2 * smoothstep(t), GAP); applyPose(tris.map((tri, j) => tri.map((p) => add3(p, offsets[j]))), TABSET); }, caption, cam: 'flat' });
+  S = o.next;
+};
+if (MAGIC) {
+  // the trick, as the viewer plays it: after each pinch, turn it over to show what is underneath.
+  // Frame one is already moving (the first turn over), with no still opening.
+  const { moves } = painter.slots;
+  const steps = trickScript(painter.slots, (f, p) => painter.labels[f][p]);
+  steps.forEach((st, i) => {
+    const last = i === steps.length - 1;
+    if (i === 0) {
+      const cap = `${st.top.label} on top, ${st.bottom.label} underneath`;
+      turnShot(1.0, cap); holdShot(0.5, cap); turnShot(0.8, cap);
+      return;
+    }
+    const mv = moves[i - 1];
+    if (mv.turn) turnShot(0.8, 'Turn it over');
+    const o = allPinches(S).options.find((x) => x.symmetric && stateKey(x.next, false) === mv.next);
+    if (!o) throw new Error(`no pinch for trick step ${i}`);
+    const top = st.top.was ? `${st.top.was} has become ${st.top.label}` : `Up comes ${st.top.label}`;
+    // name the move while it happens and the change once it can be seen, so the caption never gives it away
+    pinchShot(1.9, 'Pinch it open', o); holdShot(0.9, top);
+    const under = st.bottom.was ? `Underneath, ${st.bottom.was} has become ${st.bottom.label}` : `Underneath: ${st.bottom.label}`;
+    turnShot(0.9, 'Turn it over'); holdShot(last ? 1.2 : 0.9, under);
+    if (!last) turnShot(0.7, under);
+  });
+}
+for (let lap = 0; lap < (MAGIC ? 0 : 2); lap++) {
   for (let i = 0; i + 1 < cycle.length; i++) {
     const targetKey = ex.nodes[cycle[i + 1]].key;
     let opt = allPinches(S).options.find((o) => o.symmetric && stateKey(o.next) === targetKey);
@@ -144,7 +202,7 @@ for (let lap = 0; lap < 2; lap++) {
     shots.push({ dur: 0.45, pose: () => applyPose(flatPose(rest), TABSET), caption: label, cam: 'flat' });
   }
 }
-shots.push({ dur: 1.6, pose: () => applyPose(flatPose(S), TABSET), caption: 'Fold your own: flexagon-lab.web.app', cam: 'flat', end: true });
+shots.push({ dur: 1.8, pose: () => applyPose(flatPose(S), TABSET), caption: MAGIC ? 'Put your own pictures on one: flexagon-lab.web.app' : 'Fold your own: flexagon-lab.web.app', cam: 'flat', end: true });
 
 // ---------- camera ----------
 function bounds(tris) {

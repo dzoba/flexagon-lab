@@ -23,6 +23,10 @@ open "http://localhost:5173/record.html?design=hexagram"
 ffmpeg -framerate 30 -i /tmp/frames/frame_%05d.png -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart out.mp4
 ```
 
+The magic designs (`?design=magic`, `?design=magic6`) play the trick instead, with their default
+pictures: each pinch, then a turn over to show what changed underneath. They open mid-move, with
+no still title shot.
+
 ## Printing
 
 In the viewer, **Print & export** prints the net (front, mirrored back, folding steps) or
